@@ -23,6 +23,7 @@
     "format:check": "prettier --check .",
     "db:generate": "pnpm --filter @begin/db db:generate",
     "db:migrate": "pnpm --filter @begin/db db:migrate",
+    "db:check": "pnpm --filter @begin/db db:check",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:integration && pnpm build"
   },
   "devDependencies": {

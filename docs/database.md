@@ -86,11 +86,13 @@ Turso (libSQL, SQLite-compatible) accessed through Drizzle ORM. The schema lives
 
 ```bash
 pnpm db:generate                    # after editing packages/db/src/schema
-TURSO_DATABASE_URL=libsql://... TURSO_AUTH_TOKEN=... pnpm db:migrate
+pnpm db:migrate                     # apply migrations to TURSO_DATABASE_URL
+pnpm db:check                       # verify connection, tables, foreign keys, transactions
 ```
 
-`db:migrate` reads credentials from the shell environment (Drizzle Kit runs in Node, not in
-the Worker). The CI deploy job runs it before deploying.
+Both read `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` from the shell environment, or from the
+repository root `.env` when the shell does not set them. Use a database that holds only Begin's
+tables; `db:check` fails if it finds others. The CI deploy job runs it before deploying.
 
 ## Test databases
 

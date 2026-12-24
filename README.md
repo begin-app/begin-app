@@ -22,10 +22,11 @@ pnpm install
 
 # 1. A database. Either a Turso database, or a local libSQL server:
 #    turso dev --db-file local.db        # serves http://127.0.0.1:8080
-# 2. Local secrets for wrangler:
-cp .env.example apps/server/.dev.vars    # then fill in the values
-# 3. Create the tables:
-TURSO_DATABASE_URL=http://127.0.0.1:8080 pnpm db:migrate
+# 2. Local settings and secrets:
+cp .env.example .env                     # then fill in the values
+# 3. Create the tables, then check the database:
+pnpm db:migrate
+pnpm db:check
 # 4. Run the API on http://localhost:8787
 pnpm dev
 ```
@@ -52,11 +53,12 @@ Useful URLs while `pnpm dev` runs:
 | `pnpm check`                   | format:check → lint → typecheck → test:unit → test:integration → build |
 | `pnpm db:generate`             | Generate a migration from schema changes                               |
 | `pnpm db:migrate`              | Apply migrations to `TURSO_DATABASE_URL`                               |
+| `pnpm db:check`                | Verify the connection, tables, foreign keys and transactions           |
 
 ## Configuration
 
 Values are Worker bindings, not `process.env`. Locally they come from
-`apps/server/.dev.vars`; in production set secrets with `wrangler secret put NAME` and plain
+the repository root `.env`; in production set secrets with `wrangler secret put NAME` and plain
 values in `wrangler.jsonc` `vars`.
 
 | Name                                        | Required | Notes                                                        |
