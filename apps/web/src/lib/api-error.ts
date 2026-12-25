@@ -132,6 +132,28 @@ export async function unwrapPage<R extends ClientResponse<unknown>>(
   return { items: body.data as DataOf<R>, meta: body.meta as PageMeta };
 }
 
+/** Like {@link unwrap} for keyset-paginated endpoints: the items and the next cursor. */
+export async function unwrapCursorPage<R extends ClientResponse<unknown>>(
+  call: Promise<R>,
+): Promise<{ items: DataOf<R>; nextCursor: string | null }> {
+  const res = await guardNetwork(call);
+  const body = await readEnvelope(res);
+  const meta = isRecord(body.meta) ? body.meta : {};
+  return {
+    items: body.data as DataOf<R>,
+    nextCursor: typeof meta.nextCursor === 'string' ? meta.nextCursor : null,
+  };
+}
+
+/** A success envelope's data together with its typed meta (for lists with extra meta). */
+export async function unwrapWithMeta<R extends ClientResponse<unknown>>(
+  call: Promise<R>,
+): Promise<{ data: DataOf<R>; meta: MetaOf<R> }> {
+  const res = await guardNetwork(call);
+  const body = await readEnvelope(res);
+  return { data: body.data as DataOf<R>, meta: body.meta as MetaOf<R> };
+}
+
 async function guardNetwork<R>(call: Promise<R>): Promise<R> {
   try {
     return await call;

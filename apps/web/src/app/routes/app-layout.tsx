@@ -4,6 +4,7 @@ import { AppShell } from '~/app/layouts/AppShell';
 import { fetchMyProfile } from '~/features/profile/api';
 import { queries } from '~/lib/queries';
 import { qk } from '~/lib/query-keys';
+import { getWebConfig } from '~/lib/server/env.server';
 import { servicesContext, sessionContext } from '../context';
 import { requireSession } from '../middleware.server';
 import { ignore, prefetch } from '../prefetch.server';
@@ -26,6 +27,7 @@ export async function loader({ context }: Route.LoaderArgs) {
       name: profile.name || session.user.name,
       email: session.user.email,
     },
+    realtimeUrl: getWebConfig().realtimeUrl,
     dehydrated,
   };
 }
@@ -33,7 +35,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 export default function AppLayout({ loaderData }: Route.ComponentProps) {
   return (
     <HydrationBoundary state={loaderData.dehydrated}>
-      <AppShell user={loaderData.user}>
+      <AppShell user={loaderData.user} realtimeUrl={loaderData.realtimeUrl}>
         <Outlet />
       </AppShell>
     </HydrationBoundary>
