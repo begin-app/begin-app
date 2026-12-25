@@ -48,15 +48,15 @@ Errors:
 }
 ```
 
-| Code                    | Status | When                                                           |
-| ----------------------- | ------ | -------------------------------------------------------------- |
-| `VALIDATION_ERROR`      | 400    | Invalid body, query, path parameter, or malformed JSON         |
-| `UNAUTHORIZED`          | 401    | No valid session                                               |
-| `FORBIDDEN`             | 403    | Caller can see the resource but lacks permission               |
-| `RESOURCE_NOT_FOUND`    | 404    | Missing, or not visible to the caller (no existence leak)      |
-| `CONFLICT`              | 409    | Duplicate, or the change would break an invariant (last owner) |
-| `RATE_LIMITED`          | 429    | Too many sensitive requests from one IP                        |
-| `INTERNAL_SERVER_ERROR` | 500    | Anything unexpected (details are logged, never returned)       |
+| Code                    | Status | When                                                                |
+| ----------------------- | ------ | ------------------------------------------------------------------- |
+| `VALIDATION_ERROR`      | 400    | Invalid body, query, path parameter, or malformed JSON              |
+| `UNAUTHORIZED`          | 401    | No valid session                                                    |
+| `FORBIDDEN`             | 403    | Caller can see the resource but lacks permission                    |
+| `RESOURCE_NOT_FOUND`    | 404    | Missing, or not visible to the caller (no existence leak)           |
+| `CONFLICT`              | 409    | Duplicate, or the change would break an invariant (last owner)      |
+| `RATE_LIMITED`          | 429    | Too many sensitive requests from one IP, or discovery from one user |
+| `INTERNAL_SERVER_ERROR` | 500    | Anything unexpected (details are logged, never returned)            |
 
 ## Pagination, filtering, sorting
 
@@ -110,6 +110,35 @@ Paths below are relative to `/api/v1`. The table is generated from the OpenAPI d
 | ------ | ------------------ | --------------------------------- |
 | GET    | `/people`          | Browse and search public profiles |
 | GET    | `/people/{userId}` | Get a person's public profile     |
+
+### Discovery, places, connections and safety
+
+| Method | Path                                  | Description                                                  |
+| ------ | ------------------------------------- | ------------------------------------------------------------ |
+| GET    | `/users/me/location`                  | The caller's location (exact coordinates for the owner only) |
+| PATCH  | `/users/me/location`                  | Set GPS coordinates and/or a manual area                     |
+| DELETE | `/users/me/location`                  | Remove the location                                          |
+| GET    | `/users/me/discovery`                 | Discovery preferences                                        |
+| PATCH  | `/users/me/discovery`                 | Discoverable, location visibility, default radius            |
+| GET    | `/discover`                           | Ranked, cursor-paginated discovery feed (`scope=…`)          |
+| GET    | `/discover/nearby`                    | Nearby people within `radiusKm`                              |
+| GET    | `/discover/campus`                    | People on the caller's campus                                |
+| GET    | `/discover/recommendations`           | Best available scope for the caller                          |
+| GET    | `/places`                             | Search regions, cities, localities                           |
+| POST   | `/places`                             | Add a place (idempotent)                                     |
+| GET    | `/campuses`                           | Search campuses                                              |
+| POST   | `/campuses`                           | Add a campus (idempotent)                                    |
+| GET    | `/connections`                        | Pending or accepted connections                              |
+| POST   | `/connections`                        | Request a connection with a note                             |
+| POST   | `/connections/{connectionId}/accept`  | Accept a request                                             |
+| POST   | `/connections/{connectionId}/decline` | Decline a request                                            |
+| DELETE | `/connections/{connectionId}`         | Withdraw a request or remove a connection                    |
+| GET    | `/blocks`                             | People the caller blocked                                    |
+| POST   | `/blocks`                             | Block someone                                                |
+| DELETE | `/blocks/{userId}`                    | Unblock                                                      |
+| POST   | `/reports`                            | Report someone                                               |
+
+Search algorithm, ranking and privacy rules: [discovery.md](discovery.md).
 
 ### Workspaces
 
@@ -188,6 +217,24 @@ Paths below are relative to `/api/v1`. The table is generated from the OpenAPI d
 | GET    | `/notifications/preferences`           | Get notification preferences for every type          |
 | PUT    | `/notifications/preferences`           | Update notification preferences                      |
 | POST   | `/notifications/{notificationId}/read` | Mark one notification as read                        |
+
+### Messaging
+
+Live delivery uses a WebSocket at `GET /api/v1/realtime`; see
+[realtime-messaging.md](realtime-messaging.md) for the protocol. Lists here use keyset
+pagination: `meta: { nextCursor }` instead of page numbers.
+
+| Method | Path                                               | Description                                           |
+| ------ | -------------------------------------------------- | ----------------------------------------------------- |
+| GET    | `/conversations`                                   | The caller's conversations, latest activity first     |
+| POST   | `/conversations/direct`                            | Open (200) or create (201) a direct conversation      |
+| POST   | `/conversations/groups`                            | Create a group conversation                           |
+| GET    | `/conversations/{conversationId}`                  | One conversation with members and unread count        |
+| GET    | `/conversations/{conversationId}/messages`         | Message history, newest first                         |
+| POST   | `/conversations/{conversationId}/read`             | Mark read up to a message (default: newest)           |
+| POST   | `/conversations/{conversationId}/members`          | Add people to a group (owner only)                    |
+| DELETE | `/conversations/{conversationId}/members/{userId}` | Remove someone (owner) or leave (yourself)            |
+| GET    | `/messages/search`                                 | Search message text across the caller's conversations |
 
 ## Typed client (Hono RPC)
 

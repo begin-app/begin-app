@@ -73,6 +73,30 @@ Turso (libSQL, SQLite-compatible) accessed through Drizzle ORM. The schema lives
 | `notification`            | In-app notifications        | index `(user_id, read_at, created_at)`                                  |
 | `notification_preference` | Per-type in-app/email flags | unique `(user_id, type)`; missing row = defaults (in-app on, email off) |
 
+### Messaging
+
+| Table                 | Purpose                   | Constraints                                                                                              |
+| --------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `conversation`        | Direct or group thread    | unique `direct_key` (one direct conversation per pair); index `last_message_at`                          |
+| `conversation_member` | Membership and read state | unique `(conversation_id, user_id)`; index `user_id`; `conversation_id`, `user_id` CASCADE               |
+| `message`             | Messages (soft delete)    | index `(conversation_id, created_at, id)`; unique `(sender_id, client_message_id)`; `sender_id` SET NULL |
+
+Details and the reasoning behind high-water read marks: [realtime-messaging.md](realtime-messaging.md).
+
+### Discovery
+
+| Table                  | Purpose                                | Constraints                                                                                           |
+| ---------------------- | -------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `place`                | User-added regions, cities, localities | unique `(kind, scope_key, normalized_name)`; `parent_id` → `place` CASCADE                            |
+| `campus`               | Colleges in a city                     | unique `(city_id, normalized_name)`; index `(latitude, longitude)`                                    |
+| `user_location`        | One location per person (optional)     | unique `user_id`; indexes `(latitude, longitude)`, `geohash`, `city_id`, `locality_id`, `campus_id`   |
+| `discovery_preference` | Discoverable, visibility, radius       | unique `user_id`; missing row = defaults                                                              |
+| `user_block`           | Blocks                                 | unique `(blocker_id, blocked_id)`; index `blocked_id`                                                 |
+| `user_report`          | Reports                                | unique `(reporter_id, reported_id)`; `reporter_id` SET NULL                                           |
+| `connection`           | Connection requests and connections    | unique `pair_key`; indexes `(addressee_id, status, created_at)`, `(requester_id, status, created_at)` |
+
+Added in migration `0002_discovery.sql`. Details: [discovery.md](discovery.md).
+
 ## Deletion behaviour
 
 - Deleting a **workspace** removes its members, invitations, categories, projects, tasks,

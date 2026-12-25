@@ -111,6 +111,22 @@ request re-reads roles from the database, role changes and removals apply immedi
 - `pnpm build` runs `wrangler deploy --dry-run`, which bundles the Worker exactly as a deploy
   would.
 
+## Realtime messaging
+
+WebSockets at `GET /api/v1/realtime` are authenticated like any `/api/v1` route and then
+held by one Durable Object (`RealtimeHubObject`), because Worker isolates share no memory.
+The protocol, security checks and fan-out live in a runtime-agnostic `RealtimeHub`
+(`src/realtime/hub.ts`) that the Durable Object, the local Node server and the tests all
+use. Details: [realtime-messaging.md](realtime-messaging.md).
+
+## Hyperlocal discovery
+
+The `discovery`, `places`, `connections` and `safety` modules add location-aware people
+discovery to the same Worker and database. Searches are centred on the caller's saved location.
+Candidates come from indexed geohash and lat/lng ranges, then exact Haversine on at most 500
+rows, then server-side ranking. Distances shown to others are bucketed, and blocks apply
+everywhere (discovery, profiles, connections, messages). See [discovery.md](discovery.md).
+
 ## AI module
 
 `src/modules/ai` defines the `AiAssistant` interface (`suggestTasks`, `summarizeProject`) and
