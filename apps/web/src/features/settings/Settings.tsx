@@ -12,6 +12,7 @@ import { queries } from '~/lib/queries';
 import { useExtras, useLocal, useUi } from '~/stores/StoresProvider';
 import { draftFromProfile, type ProfileDraft } from '../profile/api';
 import { useSaveProfile } from '../profile/useSaveProfile';
+import { DiscoverySettings } from './DiscoverySettings';
 import styles from './Settings.module.css';
 
 export function Settings() {
@@ -117,6 +118,7 @@ export function Settings() {
             </>
           )}
         </section>
+        <DiscoverySettings />
         <section className={styles.card} aria-labelledby="alerts">
           <div className={styles.cardHead}>
             <h2 id="alerts">Alerts</h2>

@@ -1,3 +1,4 @@
+import type { DiscoveryScope, DiscoverySort } from '@begin/validators';
 import { createStore } from 'zustand/vanilla';
 
 /** "I need [someone who designs]" options and the skill words each one matches. */
@@ -71,6 +72,23 @@ export interface PeopleState {
   hours: number;
   view: 'five' | 'map';
   building: BuildingKey;
+  /** Where to look; `auto` lets the server pick the closest area the person set up. */
+  scope: DiscoveryScope | 'auto';
+  /** Null uses the radius saved in discovery settings. */
+  radiusKm: number | null;
+  skills: string[];
+  interests: string[];
+  teammates: boolean;
+  ventures: boolean;
+  sort: DiscoverySort;
+  setDiscovery: (
+    patch: Partial<
+      Pick<
+        PeopleState,
+        'scope' | 'radiusKm' | 'skills' | 'interests' | 'teammates' | 'ventures' | 'sort'
+      >
+    >,
+  ) => void;
   setNeed: (need: NeedKey) => void;
   setForVenture: (id: string) => void;
   setHours: (hours: number) => void;
@@ -78,7 +96,7 @@ export interface PeopleState {
   setBuilding: (building: BuildingKey) => void;
 }
 
-/** The "Today's table" sentence and the selected People view and building. */
+/** The "Today's table" sentence, discovery filters and the selected People view and building. */
 export function createPeopleStore() {
   return createStore<PeopleState>()((set) => ({
     need: 'design',
@@ -86,6 +104,16 @@ export function createPeopleStore() {
     hours: 3,
     view: 'five',
     building: 'canteen',
+    scope: 'auto',
+    radiusKm: null,
+    skills: [],
+    interests: [],
+    teammates: false,
+    ventures: false,
+    sort: 'relevance',
+    setDiscovery: (patch) => {
+      set(patch);
+    },
     setNeed: (need) => {
       set({ need });
     },

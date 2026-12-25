@@ -1,0 +1,97 @@
+.dialog {
+  max-width: 520px;
+}
+
+.tab {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin-top: 16px;
+}
+
+.lead {
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.muted {
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.chosen {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border: 1px solid var(--color-ink);
+  border-radius: var(--radius-sm);
+  background: var(--color-paper);
+  font-size: var(--text-md);
+}
+
+.clear {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  color: var(--color-muted);
+}
+
+.clear:hover {
+  background: var(--color-line);
+  color: var(--color-ink);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  max-height: 180px;
+  margin-top: 4px;
+  overflow-y: auto;
+  list-style: none;
+  padding: 0;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  text-align: left;
+}
+
+.option:hover,
+.option:focus-visible {
+  background: var(--color-line);
+}
+
+.addOption {
+  font-weight: 600;
+}
+
+.optionHint {
+  margin-left: auto;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}
+
+.optionNote {
+  padding: 6px 10px;
+  color: var(--color-muted);
+  font-size: var(--text-xs);
+}

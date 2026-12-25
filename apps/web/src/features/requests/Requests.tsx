@@ -25,6 +25,12 @@ import {
   revokeRequest,
   type SentRequest,
 } from './api';
+import {
+  IncomingConnections,
+  incomingConnectionsQuery,
+  OutgoingConnections,
+  outgoingConnectionsQuery,
+} from './ConnectionRequests';
 import styles from './Requests.module.css';
 
 type Tab = 'received' | 'sent';
@@ -60,13 +66,18 @@ export function Requests() {
 function Received() {
   const api = useApi();
   const notifications = useQuery(queries.notifications(api));
+  const connections = useQuery(incomingConnectionsQuery(api));
   // Accepted requests stay on screen (with a link to the venture) until the user leaves.
   const [joined, setJoined] = useState<Record<string, string>>({});
-  if (notifications.isPending) return <LoadingRows rows={2} label="Loading requests" />;
+  if (notifications.isPending || connections.isPending)
+    return <LoadingRows rows={2} label="Loading requests" />;
   if (notifications.isError)
     return <QueryError error={notifications.error} onRetry={() => void notifications.refetch()} />;
+  if (connections.isError)
+    return <QueryError error={connections.error} onRetry={() => void connections.refetch()} />;
   const waiting = receivedRequests(notifications.data).filter((n) => !n.readAt || joined[n.id]);
-  if (waiting.length === 0) {
+  const people = connections.data.items;
+  if (waiting.length === 0 && people.length === 0) {
     return (
       <EmptyScene
         title="Nothing waiting at your gate"
@@ -77,18 +88,23 @@ function Received() {
     );
   }
   return (
-    <ul className={styles.list} aria-label="Received requests">
-      {waiting.map((n) => (
-        <ReceivedRow
-          key={n.id}
-          notification={n}
-          joinedVentureId={joined[n.id] ?? null}
-          onJoined={(ventureId) => {
-            setJoined((j) => ({ ...j, [n.id]: ventureId }));
-          }}
-        />
-      ))}
-    </ul>
+    <>
+      {people.length > 0 && <IncomingConnections items={people} />}
+      {waiting.length > 0 && (
+        <ul className={styles.list} aria-label="Received requests">
+          {waiting.map((n) => (
+            <ReceivedRow
+              key={n.id}
+              notification={n}
+              joinedVentureId={joined[n.id] ?? null}
+              onJoined={(ventureId) => {
+                setJoined((j) => ({ ...j, [n.id]: ventureId }));
+              }}
+            />
+          ))}
+        </ul>
+      )}
+    </>
   );
 }
 
@@ -194,6 +210,7 @@ function Sent() {
   const qc = useQueryClient();
   const toast = useUi((s) => s.toast);
   const ventures = useQuery(queries.ventures(api));
+  const outgoing = useQuery(outgoingConnectionsQuery(api));
   const sent = useQuery({
     queryKey: qk.sentInvitations,
     queryFn: () => fetchSentRequests(api, ventures.data ?? []),
@@ -211,13 +228,16 @@ function Sent() {
   if (ventures.isError)
     return <QueryError error={ventures.error} onRetry={() => void ventures.refetch()} />;
   if (sent.isError) return <QueryError error={sent.error} onRetry={() => void sent.refetch()} />;
-  if (!sent.data) return <LoadingRows rows={2} label="Loading sent requests" />;
+  if (outgoing.isError)
+    return <QueryError error={outgoing.error} onRetry={() => void outgoing.refetch()} />;
+  if (!sent.data || !outgoing.data) return <LoadingRows rows={2} label="Loading sent requests" />;
   const pending = sent.data.filter((i) => i.status === 'pending');
-  if (pending.length === 0) {
+  const people = outgoing.data.items;
+  if (pending.length === 0 && people.length === 0) {
     return (
       <EmptyScene
         title="No requests out"
-        body="Invite someone to a venture team from its page. Pending invites show up here until they join."
+        body="Say hello to someone on People, or invite someone to a venture team from its page. Pending requests show up here."
         action={
           <Link className={styles.link} to="/app/ventures">
             Go to your ventures
@@ -229,32 +249,38 @@ function Sent() {
     );
   }
   return (
-    <ul className={styles.list} aria-label="Sent requests">
-      {pending.map((inv) => (
-        <li key={inv.id} className={styles.row}>
-          <div className={styles.rowHead}>
-            <div>
-              <p className={styles.rowTitle}>
-                {inv.email} · {inv.ventureName}
-              </p>
-              <p className={styles.muted}>
-                Sent {shortDate(inv.createdAt)} · as {inv.role} · expires {shortDate(inv.expiresAt)}
-              </p>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              onClick={() => {
-                revoke.mutate(inv);
-              }}
-              loading={revoke.isPending && revoke.variables.id === inv.id}
-              loadingLabel="Withdrawing"
-            >
-              Withdraw
-            </Button>
-          </div>
-        </li>
-      ))}
-    </ul>
+    <>
+      {people.length > 0 && <OutgoingConnections items={people} />}
+      {pending.length > 0 && (
+        <ul className={styles.list} aria-label="Sent requests">
+          {pending.map((inv) => (
+            <li key={inv.id} className={styles.row}>
+              <div className={styles.rowHead}>
+                <div>
+                  <p className={styles.rowTitle}>
+                    {inv.email} · {inv.ventureName}
+                  </p>
+                  <p className={styles.muted}>
+                    Sent {shortDate(inv.createdAt)} · as {inv.role} · expires{' '}
+                    {shortDate(inv.expiresAt)}
+                  </p>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    revoke.mutate(inv);
+                  }}
+                  loading={revoke.isPending && revoke.variables.id === inv.id}
+                  loadingLabel="Withdrawing"
+                >
+                  Withdraw
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
   );
 }

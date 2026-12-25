@@ -1,22 +1,23 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { Button } from '~/components/ui/Button';
 import { Dialog } from '~/components/ui/Dialog';
 import { Notice } from '~/components/ui/Feedback';
 import { PersonAvatar } from '~/components/shared/PersonAvatar';
-import { MissingApiError } from '~/lib/api-error';
+import { describeError } from '~/lib/api-error';
 import { firstName } from '~/lib/character';
-import { queries } from '~/lib/queries';
+import { qk } from '~/lib/query-keys';
 import { useUi } from '~/stores/StoresProvider';
 import type { SayHelloTarget } from '~/stores/ui';
-import { sendIntroNote } from './intro';
+import { requestConnection } from './discovery';
 import styles from './SayHelloDialog.module.css';
 
 /**
- * "Say hello to Rohit": a prefilled note. The API has no endpoint for person-to-person
- * notes yet, so sending explains that nothing was delivered and offers the person's own
- * public links instead of pretending the note went out.
+ * "Say hello to Rohit": a prefilled note sent with a connection request. They get a
+ * notification and can accept it on Requests; either of you can also start a conversation in
+ * Messages right away.
  */
 export function SayHelloDialog() {
   const target = useUi((s) => s.sayHello);
@@ -25,25 +26,33 @@ export function SayHelloDialog() {
 
 function SayHello({ target }: { target: SayHelloTarget }) {
   const api = useApi();
+  const qc = useQueryClient();
+  const navigate = useNavigate();
   const close = useUi((s) => s.closeSayHello);
-  const toast = useUi((s) => s.toast);
   const [note, setNote] = useState(target.note);
-  const [blocked, setBlocked] = useState<string | null>(null);
-  const person = useQuery({
-    ...queries.person(api, target.userId),
-    enabled: Boolean(blocked),
-  });
-
+  const [state, setState] = useState<'editing' | 'sending' | 'sent'>('editing');
+  const [error, setError] = useState<string | null>(null);
   const first = firstName(target.name);
-  const links = person.data?.socialLinks.filter((l) => l.platform !== 'other') ?? [];
 
   async function send() {
+    setState('sending');
+    setError(null);
     try {
-      await sendIntroNote(target.userId, note);
-    } catch (error) {
-      if (error instanceof MissingApiError) setBlocked(error.message);
-      else throw error;
+      await requestConnection(api, target.userId, note);
+      setState('sent');
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.discoverAll }),
+        qc.invalidateQueries({ queryKey: qk.connectionsAll }),
+      ]);
+    } catch (e) {
+      setError(describeError(e));
+      setState('editing');
     }
+  }
+
+  function message() {
+    close();
+    void navigate(`/app/messages?with=${encodeURIComponent(target.userId)}`);
   }
 
   return (
@@ -53,29 +62,21 @@ function SayHello({ target }: { target: SayHelloTarget }) {
       title={`Say hello to ${first}`}
       icon={<PersonAvatar id={target.userId} size={30} />}
       footer={
-        blocked ? (
+        state === 'sent' ? (
           <>
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void navigator.clipboard.writeText(note).then(
-                  () => toast('Note copied'),
-                  () => toast('Could not copy the note', 'error'),
-                );
-              }}
-            >
-              Copy note
+            <Button variant="secondary" onClick={close}>
+              Done
             </Button>
-            <Button onClick={close}>Done</Button>
+            <Button onClick={message}>Message {first}</Button>
           </>
         ) : (
           <>
-            <span className={styles.footnote}>{first} sees your page.</span>
+            <span className={styles.footnote}>{first} sees your page and this note.</span>
             <Button variant="secondary" onClick={close}>
               Cancel
             </Button>
-            <Button onClick={() => void send()} disabled={!note.trim()}>
-              Send note
+            <Button onClick={() => void send()} disabled={!note.trim() || state === 'sending'}>
+              {state === 'sending' ? 'Sending…' : 'Send request'}
             </Button>
           </>
         )
@@ -89,36 +90,20 @@ function SayHello({ target }: { target: SayHelloTarget }) {
         data-autofocus
         className={styles.note}
         value={note}
-        maxLength={1000}
+        maxLength={300}
         onChange={(e) => {
           setNote(e.target.value);
         }}
-        readOnly={Boolean(blocked)}
+        readOnly={state !== 'editing'}
       />
-      {blocked && (
-        <Notice tone="missing" title="Your note was not sent" className={styles.notice}>
-          {blocked} Begin can&apos;t deliver notes between students until the server adds intro
-          requests.{' '}
-          {links.length > 0 ? (
-            <>
-              You can reach {first} through{' '}
-              {links.map((l, i) => (
-                <span key={l.id}>
-                  {i > 0 && ', '}
-                  <a href={l.url} target="_blank" rel="noreferrer noopener">
-                    {l.platform === 'x'
-                      ? 'Twitter'
-                      : l.platform === 'website'
-                        ? 'their portfolio'
-                        : l.platform.charAt(0).toUpperCase() + l.platform.slice(1)}
-                  </a>
-                </span>
-              ))}
-              .
-            </>
-          ) : person.isPending ? null : (
-            <>{first} hasn&apos;t shared any links yet.</>
-          )}
+      {state === 'sent' && (
+        <Notice tone="info" title="Request sent" className={styles.notice}>
+          {first} will see your note under Requests. You can also message them now.
+        </Notice>
+      )}
+      {error && (
+        <Notice tone="error" title="Your request wasn’t sent" className={styles.notice}>
+          {error}
         </Notice>
       )}
     </Dialog>
