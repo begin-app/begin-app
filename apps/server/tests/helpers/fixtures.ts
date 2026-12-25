@@ -59,3 +59,26 @@ export async function createTask(
 }
 
 export const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+
+/** Signs up a user and completes onboarding (a profile), so others can message them. */
+export async function createPerson(h: TestHarness, name?: string): Promise<TestUser> {
+  const person = await h.signUp(name ? { name } : {});
+  const { status } = await h.json('/api/v1/profiles/me', {
+    method: 'POST',
+    cookie: person.cookie,
+    body: { username: `u_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}` },
+  });
+  expect(status).toBe(201);
+  return person;
+}
+
+/** Opens (or reuses) the direct conversation between `a` and `b`; returns its id. */
+export async function openDirect(h: TestHarness, a: TestUser, b: TestUser): Promise<string> {
+  const res = await h.json('/api/v1/conversations/direct', {
+    method: 'POST',
+    cookie: a.cookie,
+    body: { userId: b.id },
+  });
+  expect([200, 201]).toContain(res.status);
+  return res.body.data.id as string;
+}

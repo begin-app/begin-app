@@ -24,6 +24,10 @@ export interface TestDatabase {
 export async function createTestDatabase(): Promise<TestDatabase> {
   const dir = mkdtempSync(join(tmpdir(), 'begin-test-'));
   const client = createClient({ url: `file:${join(dir, 'test.db')}` });
+  // Concurrent requests (the local API under parallel browser tests) would otherwise fail
+  // with SQLITE_BUSY: WAL lets reads run beside a write, and writers wait instead of failing.
+  await client.execute('PRAGMA journal_mode = WAL');
+  await client.execute('PRAGMA busy_timeout = 5000');
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: MIGRATIONS_FOLDER });
   return {

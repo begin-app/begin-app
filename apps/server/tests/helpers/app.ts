@@ -1,5 +1,6 @@
 import type { Env } from '../../src/config/env';
 import { createApp } from '../../src/app';
+import { createInProcessRealtime } from '../../src/realtime/in-process';
 import { createTestDatabase, type TestDatabase } from './db';
 
 export const TEST_ORIGIN = 'http://localhost:5173';
@@ -30,7 +31,13 @@ export type TestHarness = Awaited<ReturnType<typeof createTestHarness>>;
 /** Full application wired to an isolated database, plus request/auth helpers. */
 export async function createTestHarness(env: Env = testEnv) {
   const database: TestDatabase = await createTestDatabase();
-  const app = createApp({ createDatabase: () => database.db });
+  // Realtime runs in-process so REST changes are published to a real hub (no sockets here;
+  // tests/api/realtime-ws.test.ts covers the WebSocket side).
+  const realtime = createInProcessRealtime({ getDb: () => database.db });
+  const app = createApp({
+    createDatabase: () => database.db,
+    createRealtime: () => realtime.backend,
+  });
   let counter = 0;
 
   async function request(path: string, options: RequestOptions = {}) {
@@ -68,7 +75,19 @@ export async function createTestHarness(env: Env = testEnv) {
     return { id: data.user.id, email, name, cookie: extractCookie(res) } satisfies TestUser;
   }
 
-  return { app, db: database.db, cleanup: database.cleanup, request, json, signUp, env };
+  return {
+    app,
+    db: database.db,
+    realtime,
+    cleanup: () => {
+      realtime.hub.shutdown();
+      database.cleanup();
+    },
+    request,
+    json,
+    signUp,
+    env,
+  };
 }
 
 /** Converts Set-Cookie headers into a Cookie request header. */
