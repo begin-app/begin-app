@@ -58,6 +58,20 @@ export const envelope = <T extends z.ZodType>(data: T) =>
 export const pagedEnvelope = <T extends z.ZodType>(item: T) =>
   z.object({ success: z.literal(true), data: z.array(item), meta: PageMetaSchema });
 
+export const CursorMetaSchema = z
+  .object({ nextCursor: z.string().nullable() })
+  .openapi('CursorMeta');
+
+/** Keyset-paginated list: pass `meta.nextCursor` back as `cursor` for the next page. */
+export const cursorEnvelope = <T extends z.ZodType>(item: T) =>
+  z.object({ success: z.literal(true), data: z.array(item), meta: CursorMetaSchema });
+
+export const cursorPaged = <T>(page: { items: T[]; nextCursor: string | null }) => ({
+  success: true as const,
+  data: page.items,
+  meta: { nextCursor: page.nextCursor },
+});
+
 export const ok = <T>(data: T) => ({ success: true as const, data, meta: null });
 
 export const paged = <T>(page: { items: T[]; meta: PageMeta }) => ({

@@ -43,8 +43,8 @@ export const conflict = (message: string) => new AppError('CONFLICT', message, 4
 export const validationError = (message: string, details?: ErrorDetail[]) =>
   new AppError('VALIDATION_ERROR', message, 400, details);
 
-export const rateLimited = () =>
-  new AppError('RATE_LIMITED', 'Too many requests, please try again later', 429);
+export const rateLimited = (message = 'Too many requests, please try again later') =>
+  new AppError('RATE_LIMITED', message, 429);
 
 /**
  * libSQL reports constraint violations as SQLITE_CONSTRAINT_* codes. Walk the cause chain
@@ -90,4 +90,20 @@ export function assertAllowed(
 ): void {
   if (decision.allowed) return;
   throw decision.kind === 'conflict' ? conflict(decision.reason) : forbidden(decision.reason);
+}
+
+/**
+ * A log-safe description of an error: its class and any driver error code along the cause
+ * chain. Never the message: database errors quote the failed SQL with its parameters, which
+ * can include message text or other personal data.
+ */
+export function describeForLog(error: unknown): { error: string; code?: string } {
+  const name = error instanceof Error ? error.name : typeof error;
+  let current: unknown = error;
+  for (let depth = 0; current && typeof current === 'object' && depth < 5; depth++) {
+    if ('code' in current && typeof current.code === 'string')
+      return { error: name, code: current.code };
+    current = 'cause' in current ? current.cause : undefined;
+  }
+  return { error: name };
 }

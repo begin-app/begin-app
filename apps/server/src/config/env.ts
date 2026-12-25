@@ -5,6 +5,16 @@ export interface RateLimiter {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
 
+/**
+ * Minimal shape of the Durable Object namespace that hosts the realtime hub
+ * (`REALTIME_HUB` in wrangler.jsonc). Declared structurally so code that also runs on Node
+ * (tests, the local API server) does not depend on Workers types.
+ */
+export interface RealtimeHubNamespace {
+  idFromName(name: string): object;
+  get(id: object): { fetch(request: Request): Promise<Response> };
+}
+
 /** Worker bindings: `vars` from wrangler.jsonc plus secrets. */
 export interface Env {
   TURSO_DATABASE_URL?: string;
@@ -17,6 +27,9 @@ export interface Env {
   GITHUB_CLIENT_ID?: string;
   GITHUB_CLIENT_SECRET?: string;
   AUTH_RATE_LIMITER?: RateLimiter;
+  /** Per-user limit for discovery searches and social actions (wrangler.jsonc). */
+  DISCOVERY_RATE_LIMITER?: RateLimiter;
+  REALTIME_HUB?: RealtimeHubNamespace;
 }
 
 const optionalSecret = z

@@ -1,6 +1,7 @@
 import type { Database } from '@begin/db';
 import type { CreateProfileInput, SocialLinkInput, UpdateProfileInput } from '@begin/validators';
 import { conflict, notFound, withUniqueConflict } from '../../lib/errors';
+import { isBlockedEitherWay } from '../safety/safety.repository';
 import * as repo from './profiles.repository';
 import type { ProfileTag, ProfileView } from './profiles.types';
 
@@ -51,13 +52,23 @@ export function canSeeProfile(profile: { userId: string; isPublic: boolean }, vi
   return profile.isPublic || profile.userId === viewerId;
 }
 
+/** Visible, and no block between the two people: a blocked profile simply does not exist. */
+async function canViewerSee(
+  db: Database,
+  profile: { userId: string; isPublic: boolean },
+  viewerId: string,
+): Promise<boolean> {
+  if (!canSeeProfile(profile, viewerId)) return false;
+  return profile.userId === viewerId || !(await isBlockedEitherWay(db, viewerId, profile.userId));
+}
+
 export async function getProfileByUsername(
   db: Database,
   viewerId: string,
   username: string,
 ): Promise<ProfileView> {
   const profile = await repo.findByUsername(db, username);
-  if (!profile || !canSeeProfile(profile, viewerId)) throw notFound('Profile');
+  if (!profile || !(await canViewerSee(db, profile, viewerId))) throw notFound('Profile');
   return profile;
 }
 
@@ -67,7 +78,7 @@ export async function getProfileByUserId(
   userId: string,
 ): Promise<ProfileView> {
   const profile = await repo.findByUserId(db, userId);
-  if (!profile || !canSeeProfile(profile, viewerId)) throw notFound('Profile');
+  if (!profile || !(await canViewerSee(db, profile, viewerId))) throw notFound('Profile');
   return profile;
 }
 
