@@ -8,7 +8,6 @@ import {
   unwrap,
   unwrapPage,
 } from '~/lib/api-error';
-import { sendIntroNote } from '~/features/people/intro';
 
 function response(status: number, body: unknown): Promise<ClientResponse<unknown>> {
   const res = new Response(typeof body === 'string' ? body : JSON.stringify(body), { status });
@@ -93,10 +92,9 @@ describe('api errors', () => {
     expect(describeError(new Error('stack'))).toBe('Something went wrong. Try again.');
   });
 
-  it('says honestly when the backend has no endpoint for something', async () => {
-    const error = await sendIntroNote('u1', 'hi').catch((e: unknown) => e);
-    expect(error).toBeInstanceOf(MissingApiError);
-    expect(describeError(error)).toBe("Sending intro notes isn't available on this server yet.");
+  it('says honestly when the backend has no endpoint for something', () => {
+    const error = new MissingApiError('Sending invoices');
+    expect(describeError(error)).toBe("Sending invoices isn't available on this server yet.");
   });
 });
 

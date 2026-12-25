@@ -93,14 +93,21 @@ describe('sign up and log in', () => {
     await user.type(screen.getByLabelText('Email'), 'aarav@campus.test');
     await user.type(screen.getByLabelText('Password'), 'not-the-password');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
-    expect(await screen.findByText('That email and password do not match.')).toBeInTheDocument();
+    // Password hashing is deliberately slow and CPU-bound; when the server and web suites
+    // run in parallel it can exceed the 1 s default wait, so these two waits allow longer.
+    expect(
+      await screen.findByText('That email and password do not match.', {}, { timeout: 5000 }),
+    ).toBeInTheDocument();
 
     await user.clear(screen.getByLabelText('Password'));
     await user.type(screen.getByLabelText('Password'), 'a-long-password');
     await user.click(screen.getByRole('button', { name: 'Log in' }));
-    await waitFor(() => {
-      expect(assign).toHaveBeenCalledWith('/app/people');
-    });
+    await waitFor(
+      () => {
+        expect(assign).toHaveBeenCalledWith('/app/people');
+      },
+      { timeout: 5000 },
+    );
   });
 
   it('is honest when an OAuth provider is not configured on the server', async () => {
@@ -186,13 +193,21 @@ describe('Messages', () => {
     expect(box).toHaveValue('');
   });
 
-  it('shows an empty state with a way forward', async () => {
+  it('shows an empty state with a way forward on both tabs', async () => {
     const c = await backend.user('Quiet Three');
+    const user = userEvent.setup();
     renderScreen(<Messages />, {
       api: c.api,
       user: { id: c.user.id, name: c.user.name, email: c.user.email },
       path: '/app/messages',
     });
+    // Direct messages is the default tab.
+    expect(await screen.findByText('No conversations yet')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Find people' })).toHaveAttribute(
+      'href',
+      '/app/people',
+    );
+    await user.click(screen.getByRole('radio', { name: 'Open call threads' }));
     expect(await screen.findByText('Your seat is saved')).toBeInTheDocument();
   });
 });
