@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { safeNext } from '~/app/middleware.server';
-import { getWebConfig, resetWebConfig } from '~/lib/server/env.server';
+import { getWebConfig, REALTIME_PATH, resetWebConfig } from '~/lib/server/env.server';
 import { proxyToApi } from '~/lib/server/proxy.server';
 import { lookupSession } from '~/lib/server/session.server';
 
@@ -127,10 +127,34 @@ describe('getWebConfig', () => {
 
   it('defaults to the local API and keeps only the origin', () => {
     vi.stubEnv('API_URL', '');
-    expect(getWebConfig()).toEqual({ apiUrl: 'http://localhost:8787' });
+    vi.stubEnv('REALTIME_URL', '');
+    expect(getWebConfig()).toEqual({
+      apiUrl: 'http://localhost:8787',
+      realtimeUrl: 'ws://localhost:8787/api/v1/realtime',
+    });
     resetWebConfig();
     vi.stubEnv('API_URL', 'https://api.begin.test/path');
-    expect(getWebConfig().apiUrl).toBe('https://api.begin.test');
+    expect(getWebConfig()).toEqual({
+      apiUrl: 'https://api.begin.test',
+      realtimeUrl: 'wss://api.begin.test/api/v1/realtime',
+    });
+  });
+
+  it('uses the same realtime path as the shared protocol', async () => {
+    const shared = await import('@begin/validators');
+    expect(REALTIME_PATH).toBe(shared.REALTIME_PATH);
+  });
+
+  it('takes an explicit realtime URL and validates it', () => {
+    vi.stubEnv('API_URL', 'http://localhost:8787');
+    vi.stubEnv('REALTIME_URL', 'wss://begin.test/api/v1/realtime');
+    expect(getWebConfig().realtimeUrl).toBe('wss://begin.test/api/v1/realtime');
+    resetWebConfig();
+    vi.stubEnv('REALTIME_URL', 'https://begin.test/api/v1/realtime');
+    expect(() => getWebConfig()).toThrow(/ws or wss/);
+    resetWebConfig();
+    vi.stubEnv('REALTIME_URL', 'nope');
+    expect(() => getWebConfig()).toThrow(/absolute URL/);
   });
 
   it('rejects invalid URLs', () => {

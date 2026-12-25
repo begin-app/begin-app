@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, MessageSquare } from 'lucide-react';
+import { useNavigate } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { Bullet, Chip, ChipList } from '~/components/ui/Chip';
 import { Sheet } from '~/components/ui/Dialog';
@@ -8,9 +9,11 @@ import { LoadingRows, QueryError } from '~/components/ui/Feedback';
 import { PersonCharacter } from '~/components/shared/PersonAvatar';
 import { firstName } from '~/lib/character';
 import { academicLine, parseHeadline } from '~/lib/profile-format';
+import { useSessionUser } from '~/hooks/useSessionUser';
 import { queries } from '~/lib/queries';
 import { useLocal, usePeopleState, useUi } from '~/stores/StoresProvider';
 import { helloNote, inTheirWords, rankPeople, whyYouTwo } from './api';
+import { SafetyActions } from './SafetyActions';
 import styles from './PersonPanel.module.css';
 
 const LINK_LABELS: Record<string, string> = {
@@ -35,6 +38,8 @@ export function PersonPanel() {
   const saved = useLocal((s) => (userId ? Boolean(s.saved[`person:${userId}`]) : false));
   const toggleSaved = useLocal((s) => s.toggleSaved);
   const person = useQuery({ ...queries.person(api, userId ?? ''), enabled: Boolean(userId) });
+  const navigate = useNavigate();
+  const me = useSessionUser();
 
   if (!userId) return null;
   const p = person.data;
@@ -91,6 +96,17 @@ export function PersonPanel() {
               }}
             >
               {saved ? 'Saved' : 'Save'}
+            </Button>
+            <Button
+              variant="secondary"
+              size="lg"
+              icon={<MessageSquare size={16} />}
+              onClick={() => {
+                close();
+                void navigate(`/app/messages?with=${encodeURIComponent(userId)}`);
+              }}
+            >
+              Message
             </Button>
             <Button
               size="lg"
@@ -186,6 +202,7 @@ export function PersonPanel() {
               </ul>
             </section>
           )}
+          {userId !== me.id && <SafetyActions userId={userId} name={name} onBlocked={close} />}
         </div>
       )}
     </Sheet>

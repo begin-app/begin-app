@@ -66,3 +66,44 @@
     padding-inline: var(--space-4);
   }
 }
+
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+.groupTitle {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.personLink {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+.personLink > span {
+  display: flex;
+  flex-direction: column;
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.note {
+  margin: 8px 0 0;
+  color: var(--color-muted);
+  font-size: var(--text-sm);
+}

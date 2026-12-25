@@ -23,7 +23,9 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.ts'],
-      exclude: ['src/index.ts', 'src/**/*.types.ts'],
+      // Workers-only glue (Durable Object, WebSocketPair) cannot load in Node; it is a thin
+      // adapter over src/realtime/hub.ts, which is covered.
+      exclude: ['src/index.ts', 'src/**/*.types.ts', 'src/realtime/worker/**'],
       reporter: ['text', 'json-summary', 'html'],
       thresholds: {
         statements: 80,

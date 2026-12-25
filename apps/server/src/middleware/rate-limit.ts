@@ -16,3 +16,19 @@ export const rateLimit = defineMiddleware<AppEnv>(async (c, next) => {
   }
   await next();
 });
+
+/**
+ * Per-user limit (`DISCOVERY_RATE_LIMITER`) for discovery searches, place/campus lookups and
+ * social actions, so nobody can sweep the directory or probe distances by brute force.
+ * Keyed by the signed-in user and the route group; a no-op without the binding.
+ */
+export const userRateLimit = defineMiddleware<AppEnv>(async (c, next) => {
+  const limiter = c.env.DISCOVERY_RATE_LIMITER;
+  const userId = c.var.user?.id;
+  if (limiter && userId) {
+    const group = c.req.path.replace(/^\/api\/v1\//, '').split('/')[0] ?? '';
+    const { success } = await limiter.limit({ key: `${userId}:${group}` });
+    if (!success) throw rateLimited();
+  }
+  await next();
+});

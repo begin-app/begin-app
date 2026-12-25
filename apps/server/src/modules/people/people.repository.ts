@@ -2,6 +2,7 @@ import { user, userInterest, userProfile, userSkill, type Executor } from '@begi
 import { and, asc, count, eq, exists, inArray, or, sql, type SQL } from 'drizzle-orm';
 import { pageOffset } from '../../lib/pagination';
 import { containsText } from '../../lib/sql';
+import { notBlockedWith } from '../safety/safety.repository';
 import type { PeopleFilters, PersonSummary } from './people.types';
 
 /**
@@ -10,9 +11,14 @@ import type { PeopleFilters, PersonSummary } from './people.types';
  */
 export async function searchPublicProfiles(
   db: Executor,
+  viewerId: string,
   filters: PeopleFilters,
 ): Promise<{ items: PersonSummary[]; total: number }> {
-  const conditions: (SQL | undefined)[] = [eq(userProfile.isPublic, true)];
+  const conditions: (SQL | undefined)[] = [
+    eq(userProfile.isPublic, true),
+    // Blocked people (either way) do not appear to each other.
+    notBlockedWith(viewerId, userProfile.userId),
+  ];
   if (filters.q) {
     conditions.push(
       or(

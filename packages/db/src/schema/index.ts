@@ -5,4 +5,6 @@ export * from './projects';
 export * from './tasks';
 export * from './milestones';
 export * from './notifications';
+export * from './messaging';
+export * from './discovery';
 export * from './relations';

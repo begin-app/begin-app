@@ -8,9 +8,10 @@ import type { PersonSummary } from './people.types';
 
 export async function searchPeople(
   db: Database,
+  viewerId: string,
   query: SearchPeopleQuery,
 ): Promise<Page<PersonSummary>> {
-  const { items, total } = await repo.searchPublicProfiles(db, {
+  const { items, total } = await repo.searchPublicProfiles(db, viewerId, {
     q: query.q,
     skills: parseCsv(query.skills),
     interests: parseCsv(query.interests),

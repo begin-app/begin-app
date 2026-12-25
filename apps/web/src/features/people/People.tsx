@@ -1,19 +1,41 @@
-import { useQueries, useQuery } from '@tanstack/react-query';
-import { ChevronDown } from 'lucide-react';
+import { useInfiniteQuery, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { DISCOVERY_RADIUS_OPTIONS, type DiscoveryScope } from '@begin/validators';
+import { ChevronDown, LocateFixed, MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router';
 import { useApi } from '~/app/providers/ApiProvider';
 import { Canteen, Hostel, Lab, Library } from '~/components/illustrations/Buildings';
 import { PersonAvatar } from '~/components/shared/PersonAvatar';
 import { Button } from '~/components/ui/Button';
 import { EmptyState, LoadingRows, Notice, QueryError } from '~/components/ui/Feedback';
 import { Segmented } from '~/components/ui/Segmented';
-import { useSessionUser } from '~/hooks/useSessionUser';
+import { TagInput } from '~/components/ui/TagInput';
+import { describeError } from '~/lib/api-error';
 import { cx } from '~/lib/cx';
 import { parseBio } from '~/lib/profile-format';
 import { queries } from '~/lib/queries';
 import { BUILDINGS, HOUR_OPTIONS, NEEDS, type BuildingKey, type NeedKey } from '~/stores/people';
 import { useLocal, usePeopleState, useUi } from '~/stores/StoresProvider';
-import { helloNote, rankPeople, type Match, type Person } from './api';
+import { qk } from '~/lib/query-keys';
+import type { DiscoveredPerson } from '~/types/api';
+import { isOpen } from '../ventures/api';
+import { helloNote, type Match, type Person } from './api';
 import { BUILDING_INFO, groupByBuilding } from './campus';
+import {
+  acceptConnection,
+  discoverInfiniteQuery,
+  discoverQuery,
+  discoveryQueries,
+  distanceLabel,
+  fetchConnections,
+  locationSummary,
+  reasonsLine,
+  setupNeeded,
+  toMatch,
+  updateDiscoveryPreferences,
+  type SetupNeeded,
+} from './discovery';
+import { LocationDialog, type LocationTab } from './LocationDialog';
 import { PersonCard } from './PersonCard';
 import styles from './People.module.css';
 
@@ -58,51 +80,146 @@ function PillSelect<T extends string | number>({
   );
 }
 
+const SCOPE_OPTIONS: { value: DiscoveryScope | 'auto'; label: string }[] = [
+  { value: 'auto', label: 'Best match' },
+  { value: 'nearby', label: 'Nearby' },
+  { value: 'campus', label: 'Campus' },
+  { value: 'locality', label: 'Locality' },
+  { value: 'city', label: 'City' },
+  { value: 'everywhere', label: 'Everywhere' },
+];
+
+const SCOPE_TEXT: Record<DiscoveryScope, string> = {
+  nearby: 'people near you',
+  campus: 'people on your campus',
+  locality: 'people in your locality',
+  city: 'people in your city',
+  everywhere: 'people everywhere on Begin',
+};
+
+/** "About 3 km away · Galotias University" from what the person chose to share. */
+function placeLine(p: DiscoveredPerson): string | null {
+  const parts = [distanceLabel(p.approxDistanceKm), p.areaLabel].filter((x): x is string =>
+    Boolean(x),
+  );
+  return parts.length ? parts.join(' · ') : null;
+}
+
 export function People() {
   const api = useApi();
-  const me = useSessionUser();
-  const profile = useQuery(queries.myProfile(api));
-  const people = useQuery(queries.people(api));
+  const qc = useQueryClient();
+  const navigate = useNavigate();
   const ventures = useQuery(queries.ventures(api));
-  const { need, forVenture, hours, view, building } = usePeopleState((s) => s);
-  const setNeed = usePeopleState((s) => s.setNeed);
-  const setForVenture = usePeopleState((s) => s.setForVenture);
-  const setHours = usePeopleState((s) => s.setHours);
-  const setView = usePeopleState((s) => s.setView);
-  const setBuilding = usePeopleState((s) => s.setBuilding);
+  const location = useQuery(discoveryQueries.myLocation(api));
+  const preferences = useQuery(discoveryQueries.preferences(api));
+  const incoming = useQuery({
+    queryKey: qk.connections('pending', 'incoming'),
+    queryFn: () => fetchConnections(api, 'pending', 'incoming'),
+  });
+  const state = usePeopleState((s) => s);
+  const { need, forVenture, hours, view, building } = state;
   const openPerson = useUi((s) => s.openPerson);
   const openSayHello = useUi((s) => s.openSayHello);
   const toast = useUi((s) => s.toast);
   const saved = useLocal((s) => s.saved);
   const toggleSaved = useLocal((s) => s.toggleSaved);
+  const [dialog, setDialog] = useState<LocationTab | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
 
-  const college = profile.data?.location ?? null;
   const ventureOptions = [
     { value: 'idea', label: 'my idea' },
     ...(ventures.data ?? []).map((v) => ({ value: v.id, label: v.name })),
   ];
-  const ventureName = (ventures.data ?? []).find((v) => v.id === forVenture)?.name ?? null;
-  const matches = rankPeople(people.data?.items ?? [], { need, hours, selfId: me.id, college });
+  const venture = (ventures.data ?? []).find((v) => v.id === forVenture) ?? null;
+  // The need in the sentence, plus the skills the chosen venture's open calls ask for.
+  const needSkills = [
+    ...(NEEDS.find((n) => n.key === need)?.words ?? []),
+    ...(venture?.asks.filter(isOpen).flatMap((a) => a.details.skills) ?? []),
+  ];
+  const query = discoverQuery({
+    scope: state.scope,
+    radiusKm: state.radiusKm,
+    skills: state.skills,
+    interests: state.interests,
+    needSkills,
+    hours,
+    teammates: state.teammates,
+    ventures: state.ventures,
+    sort: state.sort,
+  });
+  const discovery = useInfiniteQuery(discoverInfiniteQuery(api, query));
+  const pages = discovery.data?.pages ?? [];
+  const found = pages.flatMap((pg) => pg.items);
+  const meta = pages[0];
+  const matches = found.map(toMatch);
+  const byId = new Map(found.map((p) => [p.userId, p]));
   const five = matches.slice(0, 5);
-  // The list endpoint has no bio, so the five cards read each person's page for their one-liner.
+  // The list has no bio, so the five cards read each person's page for their one-liner.
   const fiveProfiles = useQueries({
     queries: five.map((m) => queries.person(api, m.person.userId)),
   });
   const rest = matches.slice(5);
   const openNow = rest.filter((m) => m.person.head.availability === 'Open to join');
   const more = rest.filter((m) => m.person.head.availability !== 'Open to join');
+  const setup = setupNeeded(discovery.error);
+  const where = locationSummary(location.data);
+  const hasLocation = Boolean(where);
+  const radius = state.radiusKm ?? preferences.data?.radiusKm ?? 10;
+  const showsRadius = state.scope === 'nearby' || meta?.scope === 'nearby';
 
   function hello(p: Person) {
     openSayHello({
       userId: p.userId,
       name: p.name,
-      note: helloNote(p.name, need, hours, ventureName),
+      note: helloNote(p.name, need, hours, venture?.name ?? null),
     });
   }
 
   function save(p: Person) {
     const on = toggleSaved(`person:${p.userId}`);
     toast(on ? `${p.name} saved on this device.` : `${p.name} removed from saved.`, 'info');
+  }
+
+  async function accept(p: Person) {
+    const request = incoming.data?.items.find((c) => c.person.userId === p.userId);
+    if (!request) return;
+    try {
+      await acceptConnection(api, request.id);
+      toast(`You and ${p.name} are connected.`);
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.connectionsAll }),
+        qc.invalidateQueries({ queryKey: qk.discoverAll }),
+      ]);
+    } catch (error) {
+      toast(describeError(error), 'error');
+    }
+  }
+
+  /** The card's main button follows the connection: Say hello → Requested → Message. */
+  function primaryFor(p: Person) {
+    const state = byId.get(p.userId)?.connection ?? 'none';
+    if (state === 'connected') {
+      return {
+        label: 'Message',
+        onClick: () => void navigate(`/app/messages?with=${encodeURIComponent(p.userId)}`),
+      };
+    }
+    if (state === 'outgoing')
+      return { label: 'Requested', onClick: () => undefined, disabled: true };
+    if (state === 'incoming') return { label: 'Accept', onClick: () => void accept(p) };
+    return undefined;
+  }
+
+  async function shareDistance() {
+    try {
+      await updateDiscoveryPreferences(api, { locationVisibility: 'distance' });
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: qk.discoveryPreferences }),
+        qc.invalidateQueries({ queryKey: qk.discoverAll }),
+      ]);
+    } catch (error) {
+      toast(describeError(error), 'error');
+    }
   }
 
   function chipRow(title: string, list: Match[]) {
@@ -113,25 +230,29 @@ export function People() {
           {title}
         </h2>
         <ul className={styles.chipRow}>
-          {list.map(({ person }) => (
-            <li key={person.userId}>
-              <button
-                type="button"
-                className={styles.personChip}
-                onClick={() => {
-                  openPerson(person.userId);
-                }}
-              >
-                <PersonAvatar id={person.userId} size={32} />
-                <span>
-                  <strong>{person.name}</strong>
-                  <span className={styles.chipMeta}>
-                    {person.skills.slice(0, 2).join(', ') || 'On Begin'}
+          {list.map(({ person }) => {
+            const where = byId.get(person.userId);
+            return (
+              <li key={person.userId}>
+                <button
+                  type="button"
+                  className={styles.personChip}
+                  onClick={() => {
+                    openPerson(person.userId);
+                  }}
+                >
+                  <PersonAvatar id={person.userId} size={32} />
+                  <span>
+                    <strong>{person.name}</strong>
+                    <span className={styles.chipMeta}>
+                      {(where && distanceLabel(where.approxDistanceKm)) ??
+                        (person.skills.slice(0, 2).join(', ') || 'On Begin')}
+                    </span>
                   </span>
-                </span>
-              </button>
-            </li>
-          ))}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       </section>
     );
@@ -152,21 +273,21 @@ export function People() {
             <PillSelect<NeedKey>
               label="Who you need"
               value={need}
-              onChange={setNeed}
+              onChange={state.setNeed}
               options={NEEDS.map((n) => ({ value: n.key, label: n.label }))}
             />{' '}
             for{' '}
             <PillSelect<string>
               label="What it is for"
               value={forVenture}
-              onChange={setForVenture}
+              onChange={state.setForVenture}
               options={ventureOptions}
             />
             , about{' '}
             <PillSelect<number>
               label="Hours a week"
               value={hours}
-              onChange={setHours}
+              onChange={state.setHours}
               options={HOUR_OPTIONS.map((h) => ({ value: h, label: `${h} h a week` }))}
             />
             .
@@ -178,26 +299,174 @@ export function People() {
             hideLabel
             size="sm"
             value={view}
-            onChange={setView}
+            onChange={state.setView}
             options={[
               { value: 'five', label: 'Five for today' },
               { value: 'map', label: 'Campus map' },
             ]}
           />
           <p className={styles.showing}>
-            Showing <strong>{college ?? 'your campus'}</strong>, then nearby
+            Showing <strong>{meta ? SCOPE_TEXT[meta.scope] : 'people around you'}</strong>
+            {meta?.scope === 'nearby' && <> within {meta.radiusKm} km</>}
           </p>
         </div>
       </section>
 
-      {people.isPending ? (
+      <section className={styles.where} aria-label="Where to look">
+        <div className={styles.whereTop}>
+          <p className={styles.whereText}>
+            <MapPin size={18} aria-hidden="true" />
+            {location.isPending ? (
+              'Checking your area…'
+            ) : where ? (
+              <>
+                You&apos;re set to <strong>{where}</strong>
+                {location.data?.stale && (
+                  <span className={styles.stale}> · location is out of date</span>
+                )}
+              </>
+            ) : (
+              'Add your area to see who is around you.'
+            )}
+          </p>
+          <div className={styles.whereActions}>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setDialog('gps');
+              }}
+            >
+              <LocateFixed size={16} aria-hidden="true" /> Use my location
+            </Button>
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => {
+                setDialog('manual');
+              }}
+            >
+              {hasLocation ? 'Change area' : 'Choose on a list'}
+            </Button>
+          </div>
+        </div>
+        <div className={styles.controls}>
+          <Segmented
+            label="Where to look"
+            hideLabel
+            size="sm"
+            value={state.scope}
+            onChange={(scope) => {
+              state.setDiscovery({ scope });
+            }}
+            options={SCOPE_OPTIONS}
+            className={styles.scopes}
+          />
+          {showsRadius && (
+            <PillSelect<number>
+              label="Distance"
+              value={radius}
+              onChange={(radiusKm) => {
+                state.setDiscovery({ radiusKm });
+              }}
+              options={DISCOVERY_RADIUS_OPTIONS.map((r) => ({ value: r, label: `${r} km` }))}
+            />
+          )}
+          <PillSelect<'relevance' | 'distance'>
+            label="Sort"
+            value={state.sort}
+            onChange={(sort) => {
+              state.setDiscovery({ sort });
+            }}
+            options={[
+              { value: 'relevance', label: 'Best match' },
+              { value: 'distance', label: 'Nearest first' },
+            ]}
+          />
+          <button
+            type="button"
+            className={styles.toggleChip}
+            aria-pressed={state.teammates}
+            onClick={() => {
+              state.setDiscovery({ teammates: !state.teammates });
+            }}
+          >
+            Looking for teammates
+          </button>
+          <button
+            type="button"
+            className={styles.toggleChip}
+            aria-pressed={state.ventures}
+            onClick={() => {
+              state.setDiscovery({ ventures: !state.ventures });
+            }}
+          >
+            Building ventures
+          </button>
+          <button
+            type="button"
+            className={styles.toggleChip}
+            aria-expanded={showFilters}
+            onClick={() => {
+              setShowFilters((v) => !v);
+            }}
+          >
+            Skills &amp; interests
+            {state.skills.length + state.interests.length > 0 &&
+              ` (${state.skills.length + state.interests.length})`}
+          </button>
+        </div>
+        {showFilters && (
+          <div className={styles.filters}>
+            <TagInput
+              label="Must have these skills"
+              value={state.skills}
+              onChange={(skills) => {
+                state.setDiscovery({ skills });
+              }}
+              placeholder="figma, react…"
+              max={5}
+            />
+            <TagInput
+              label="Must share these interests"
+              value={state.interests}
+              onChange={(interests) => {
+                state.setDiscovery({ interests });
+              }}
+              placeholder="film, startups…"
+              max={5}
+            />
+          </div>
+        )}
+      </section>
+
+      {discovery.isPending ? (
         <LoadingRows rows={3} height={120} label="Finding people" />
-      ) : people.isError ? (
-        <QueryError error={people.error} onRetry={() => void people.refetch()} />
+      ) : setup ? (
+        <SetupPrompt
+          need={setup.need}
+          message={setup.message}
+          onLocate={() => {
+            setDialog('gps');
+          }}
+          onChoose={() => {
+            setDialog('manual');
+          }}
+          onShareDistance={() => void shareDistance()}
+          onEverywhere={() => {
+            state.setDiscovery({ scope: 'everywhere' });
+          }}
+        />
+      ) : discovery.isError ? (
+        <QueryError error={discovery.error} onRetry={() => void discovery.refetch()} />
       ) : matches.length === 0 ? (
         <EmptyState
-          title="Nobody else is here yet"
-          body="When more students on your campus make their page, they will show up at this table."
+          title="Nobody matches yet"
+          body={
+            state.skills.length || state.interests.length || state.teammates || state.ventures
+              ? 'Try removing a filter or looking a little further away.'
+              : 'When more people around you make their page, they will show up at this table.'
+          }
         />
       ) : view === 'five' ? (
         <>
@@ -207,31 +476,48 @@ export function People() {
                 Today&apos;s five
               </h2>
               <p className={cx(styles.muted, styles.headNote)}>
-                Picked for this need from the people on your campus.
+                Ranked for this need by distance, shared interests, skills and availability.
               </p>
             </div>
             <div className={styles.five}>
-              {five.map((m, i) => (
-                <PersonCard
-                  key={m.person.userId}
-                  match={m}
-                  oneLiner={parseBio(fiveProfiles[i]?.data?.bio).about.split('\n')[0] || null}
-                  saved={Boolean(saved[`person:${m.person.userId}`])}
-                  onOpen={() => {
-                    openPerson(m.person.userId);
-                  }}
-                  onHello={() => {
-                    hello(m.person);
-                  }}
-                  onSave={() => {
-                    save(m.person);
-                  }}
-                />
-              ))}
+              {five.map((m, i) => {
+                const found = byId.get(m.person.userId);
+                return (
+                  <PersonCard
+                    key={m.person.userId}
+                    match={m}
+                    oneLiner={parseBio(fiveProfiles[i]?.data?.bio).about.split('\n')[0] || null}
+                    saved={Boolean(saved[`person:${m.person.userId}`])}
+                    place={found ? placeLine(found) : null}
+                    {...(found ? { why: reasonsLine(found) } : {})}
+                    {...(primaryFor(m.person) ? { primary: primaryFor(m.person) } : {})}
+                    onOpen={() => {
+                      openPerson(m.person.userId);
+                    }}
+                    onHello={() => {
+                      hello(m.person);
+                    }}
+                    onSave={() => {
+                      save(m.person);
+                    }}
+                  />
+                );
+              })}
             </div>
           </section>
           {chipRow('Open to join right now', openNow)}
-          {chipRow('More people on your campus', more)}
+          {chipRow('More people around you', more)}
+          {discovery.hasNextPage && (
+            <div className={styles.more}>
+              <Button
+                variant="secondary"
+                onClick={() => void discovery.fetchNextPage()}
+                disabled={discovery.isFetchingNextPage}
+              >
+                {discovery.isFetchingNextPage ? 'Loading…' : 'Show more people'}
+              </Button>
+            </div>
+          )}
         </>
       ) : (
         <section className={styles.map} aria-labelledby="map-title">
@@ -258,7 +544,7 @@ export function People() {
                       selected && styles.buildingSelected,
                     )}
                     onClick={() => {
-                      setBuilding(key);
+                      state.setBuilding(key);
                     }}
                   >
                     <span className={styles.pins} aria-hidden="true">
@@ -328,6 +614,69 @@ export function People() {
           </aside>
         </section>
       )}
+      {dialog && (
+        <LocationDialog
+          key={dialog}
+          open
+          initialTab={dialog}
+          onClose={() => {
+            setDialog(null);
+          }}
+        />
+      )}
     </div>
+  );
+}
+
+const SETUP_TITLE: Record<SetupNeeded, string> = {
+  location: 'Share where you are to see people nearby',
+  visibility: 'Share your distance to see how far people are',
+  campus: 'Choose your campus',
+  locality: 'Choose your locality',
+  city: 'Choose your city',
+};
+
+/** Shown instead of results when the chosen scope needs something set up first. */
+function SetupPrompt({
+  need,
+  message,
+  onLocate,
+  onChoose,
+  onShareDistance,
+  onEverywhere,
+}: {
+  need: SetupNeeded;
+  message: string;
+  onLocate: () => void;
+  onChoose: () => void;
+  onShareDistance: () => void;
+  onEverywhere: () => void;
+}) {
+  return (
+    <section className={styles.setup} aria-labelledby="setup-title">
+      <h2 id="setup-title" className={styles.sectionTitle}>
+        {SETUP_TITLE[need]}
+      </h2>
+      <p className={styles.muted}>{message}.</p>
+      <p className={styles.muted}>
+        Others only ever see a rough distance like “about 3 km” or your campus name, never your
+        exact location.
+      </p>
+      <div className={styles.whereActions}>
+        {need === 'visibility' ? (
+          <Button onClick={onShareDistance}>Share my approximate distance</Button>
+        ) : need === 'location' ? (
+          <Button onClick={onLocate}>
+            <LocateFixed size={16} aria-hidden="true" /> Use my location
+          </Button>
+        ) : null}
+        <Button variant="secondary" onClick={onChoose}>
+          Choose on a list
+        </Button>
+        <Button variant="ghost" onClick={onEverywhere}>
+          Look everywhere instead
+        </Button>
+      </div>
+    </section>
   );
 }

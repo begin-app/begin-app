@@ -1,5 +1,7 @@
 import { relations } from 'drizzle-orm';
 import { account, session, user } from './auth';
+import { campus, discoveryPreference, place, userLocation } from './discovery';
+import { conversation, conversationMember, message } from './messaging';
 import { milestone, milestoneTask } from './milestones';
 import { notification, notificationPreference } from './notifications';
 import { socialLink, userInterest, userProfile, userSkill } from './profiles';
@@ -17,6 +19,12 @@ export const userRelations = relations(user, ({ one, many }) => ({
   memberships: many(workspaceMember),
   notifications: many(notification),
   notificationPreferences: many(notificationPreference),
+  conversationMemberships: many(conversationMember),
+  location: one(userLocation, { fields: [user.id], references: [userLocation.userId] }),
+  discoveryPreference: one(discoveryPreference, {
+    fields: [user.id],
+    references: [discoveryPreference.userId],
+  }),
 }));
 
 export const sessionRelations = relations(session, ({ one }) => ({
@@ -127,4 +135,40 @@ export const notificationRelations = relations(notification, ({ one }) => ({
 
 export const notificationPreferenceRelations = relations(notificationPreference, ({ one }) => ({
   user: one(user, { fields: [notificationPreference.userId], references: [user.id] }),
+}));
+
+export const conversationRelations = relations(conversation, ({ many }) => ({
+  members: many(conversationMember),
+  messages: many(message),
+}));
+
+export const conversationMemberRelations = relations(conversationMember, ({ one }) => ({
+  conversation: one(conversation, {
+    fields: [conversationMember.conversationId],
+    references: [conversation.id],
+  }),
+  user: one(user, { fields: [conversationMember.userId], references: [user.id] }),
+}));
+
+export const messageRelations = relations(message, ({ one }) => ({
+  conversation: one(conversation, {
+    fields: [message.conversationId],
+    references: [conversation.id],
+  }),
+  sender: one(user, { fields: [message.senderId], references: [user.id] }),
+}));
+
+export const placeRelations = relations(place, ({ one, many }) => ({
+  parent: one(place, { fields: [place.parentId], references: [place.id], relationName: 'parent' }),
+  children: many(place, { relationName: 'parent' }),
+  campuses: many(campus),
+}));
+
+export const campusRelations = relations(campus, ({ one }) => ({
+  city: one(place, { fields: [campus.cityId], references: [place.id] }),
+}));
+
+export const userLocationRelations = relations(userLocation, ({ one }) => ({
+  user: one(user, { fields: [userLocation.userId], references: [user.id] }),
+  campus: one(campus, { fields: [userLocation.campusId], references: [campus.id] }),
 }));

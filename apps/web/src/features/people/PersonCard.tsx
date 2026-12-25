@@ -14,6 +14,9 @@ export function PersonCard({
   onOpen,
   onHello,
   onSave,
+  place,
+  why,
+  primary,
 }: {
   match: Match;
   oneLiner: string | null;
@@ -21,6 +24,12 @@ export function PersonCard({
   onOpen: () => void;
   onHello: () => void;
   onSave: () => void;
+  /** "About 3 km away · Galotias University": only what they chose to share. */
+  place?: string | null;
+  /** The server's explanation; defaults to the skill-based sentence. */
+  why?: string;
+  /** Replaces "Say hello" once there is a connection (Requested, Accept, Message). */
+  primary?: { label: string; onClick: () => void; disabled?: boolean };
 }) {
   const p = match.person;
   const hours = hoursLabel(p.head.hours);
@@ -40,6 +49,7 @@ export function PersonCard({
           <span className={styles.academic}>
             {academicLine(p.head) || p.location || 'On Begin'}
           </span>
+          {place && <span className={styles.place}>{place}</span>}
           <span className={styles.oneLiner}>
             {oneLiner ??
               (p.skills.length ? `Into ${p.skills.slice(0, 2).join(' and ')}.` : 'Just joined.')}
@@ -47,14 +57,18 @@ export function PersonCard({
         </span>
       </button>
       <div className={styles.lower}>
-        <Bullet lead="Why you two:">{whyYouTwo(match)}</Bullet>
+        <Bullet lead="Why you two:">{why ?? whyYouTwo(match)}</Bullet>
         <div className={styles.chips}>
           {hours && <Chip>{hours}</Chip>}
           <Chip>{p.head.availability ?? 'Just exploring'}</Chip>
         </div>
         <div className={styles.actions}>
-          <Button onClick={onHello} className={styles.hello}>
-            Say hello
+          <Button
+            onClick={primary?.onClick ?? onHello}
+            disabled={primary?.disabled}
+            className={styles.hello}
+          >
+            {primary?.label ?? 'Say hello'}
           </Button>
           <Button variant="secondary" onClick={onSave} aria-pressed={saved}>
             {saved ? 'Saved' : 'Save'}

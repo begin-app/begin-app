@@ -13,7 +13,7 @@ test.describe('dashboard and people', () => {
     await page.goto('/app/people');
     const dev = page.getByRole('button', { name: "Open Dev Patel's page" });
     await expect(dev).toBeVisible();
-    await expect(page.getByText(/Dev can help with (brand design|figma|motion)\./)).toBeVisible();
+    await expect(page.getByText(/Dev can help with (brand design|figma|motion)\b/)).toBeVisible();
     await dev.click();
     const panel = page.getByRole('dialog', { name: "Dev Patel's page" });
     await expect(panel).toBeVisible();
@@ -25,7 +25,7 @@ test.describe('dashboard and people', () => {
     await logIn(page, 'meera@sample.test');
     await page.goto('/app/people');
     await page.getByLabel('Who you need').selectOption({ label: 'someone who codes' });
-    await expect(page.getByText(/Aarav can help with (react|node)\./)).toBeVisible();
+    await expect(page.getByText(/Aarav can help with (react|node)\b/)).toBeVisible();
   });
 
   test('the campus map groups people by skills, not location', async ({ page }) => {

@@ -67,6 +67,7 @@ test.describe('ventures, open calls and requests', () => {
     await expect(helper.getByText('I can start this weekend.')).toBeVisible();
 
     await owner.goto('/app/messages');
+    await owner.getByRole('radio', { name: 'Open call threads' }).click();
     await owner.getByText('Design the booking screen').first().click();
     await expect(
       owner
@@ -85,6 +86,8 @@ test.describe('ventures, open calls and requests', () => {
     await page.goto('/app/open-calls');
     await expect(page.getByText('No open calls yet')).toBeVisible();
     await page.goto('/app/messages');
+    await expect(page.getByText('No conversations yet')).toBeVisible();
+    await page.getByRole('radio', { name: 'Open call threads' }).click();
     await expect(page.getByText('Your seat is saved')).toBeVisible();
   });
 

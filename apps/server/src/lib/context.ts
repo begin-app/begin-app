@@ -2,6 +2,7 @@ import type { Auth, AuthSession } from '@begin/auth';
 import type { Database } from '@begin/db';
 import type { Context } from 'hono';
 import type { AppConfig, Env } from '../config/env';
+import type { RealtimeBackend } from '../realtime/types';
 import { unauthorized } from './errors';
 
 export type CurrentUser = AuthSession['user'];
@@ -10,6 +11,7 @@ export interface AppVariables {
   config: AppConfig;
   db: Database;
   auth: Auth;
+  realtime: RealtimeBackend;
   user: CurrentUser | null;
   session: AuthSession['session'] | null;
 }

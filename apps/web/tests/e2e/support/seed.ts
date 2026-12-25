@@ -12,7 +12,22 @@ export interface SampleStudent {
   college: string;
   skills: string[];
   interests: string[];
+  /**
+   * Sample location: km north of the sample campus when they share an approximate distance,
+   * or null for someone who only shares their campus.
+   */
+  kmFromCampus: number | null;
 }
+
+/** Sample places for local demos only; a real database gets places from its people. */
+export const SAMPLE_PLACES = {
+  countryCode: 'IN',
+  region: 'Karnataka',
+  city: 'Bengaluru',
+  locality: 'Koramangala',
+  campus: 'Galotias University',
+  center: { latitude: 12.9352, longitude: 77.6245 },
+};
 
 export const SAMPLE_PASSWORD = 'sample-password-123';
 
@@ -25,6 +40,7 @@ export const SAMPLE_STUDENTS: SampleStudent[] = [
     college: 'Galotias University',
     skills: ['motion', 'brand design', 'figma'],
     interests: ['film'],
+    kmFromCampus: 0.6,
   },
   {
     name: 'Meera Iyer',
@@ -34,6 +50,7 @@ export const SAMPLE_STUDENTS: SampleStudent[] = [
     college: 'Galotias University',
     skills: ['figma', 'ux research'],
     interests: ['hostel life'],
+    kmFromCampus: 1.2,
   },
   {
     name: 'Aarav Menon',
@@ -43,6 +60,7 @@ export const SAMPLE_STUDENTS: SampleStudent[] = [
     college: 'Galotias University',
     skills: ['react', 'node'],
     interests: ['tools'],
+    kmFromCampus: 2.5,
   },
   {
     name: 'Ishaan Rao',
@@ -52,6 +70,7 @@ export const SAMPLE_STUDENTS: SampleStudent[] = [
     college: 'Galotias University',
     skills: ['qa', 'python'],
     interests: ['testing'],
+    kmFromCampus: 4,
   },
   {
     name: 'Farhan Ali',
@@ -61,6 +80,7 @@ export const SAMPLE_STUDENTS: SampleStudent[] = [
     college: 'Galotias University',
     skills: ['video editing', 'typescript'],
     interests: ['film'],
+    kmFromCampus: null,
   },
   {
     name: 'Sana Qureshi',
@@ -70,6 +90,7 @@ export const SAMPLE_STUDENTS: SampleStudent[] = [
     college: 'Galotias University',
     skills: ['operations', 'pitching', 'writing'],
     interests: ['startups'],
+    kmFromCampus: 7,
   },
 ];
 
@@ -88,7 +109,12 @@ async function call(
   return res;
 }
 
+async function json(res: Response): Promise<{ data: { id: string } }> {
+  return (await res.json()) as { data: { id: string } };
+}
+
 export async function seedSampleCampus(fetcher: Fetch, origin: string): Promise<number> {
+  let places: { campusId: string; localityId: string } | null = null;
   for (const s of SAMPLE_STUDENTS) {
     const res = await call(fetcher, origin, '/api/auth/sign-up/email', 'POST', {
       name: s.name,
@@ -112,6 +138,49 @@ export async function seedSampleCampus(fetcher: Fetch, origin: string): Promise<
       await call(fetcher, origin, '/api/v1/profiles/me/skills', 'POST', { name }, cookie);
     for (const name of s.interests)
       await call(fetcher, origin, '/api/v1/profiles/me/interests', 'POST', { name }, cookie);
+
+    // Places are added through the API by the first student, as a real person would.
+    if (!places) {
+      const post = async (path: string, body: unknown) =>
+        (await json(await call(fetcher, origin, path, 'POST', body, cookie))).data.id;
+      const regionId = await post('/api/v1/places', {
+        kind: 'region',
+        countryCode: SAMPLE_PLACES.countryCode,
+        name: SAMPLE_PLACES.region,
+      });
+      const cityId = await post('/api/v1/places', {
+        kind: 'city',
+        parentId: regionId,
+        name: SAMPLE_PLACES.city,
+      });
+      const localityId = await post('/api/v1/places', {
+        kind: 'locality',
+        parentId: cityId,
+        name: SAMPLE_PLACES.locality,
+      });
+      const campusId = await post('/api/v1/campuses', { cityId, name: SAMPLE_PLACES.campus });
+      places = { campusId, localityId };
+    }
+    await call(fetcher, origin, '/api/v1/users/me/location', 'PATCH', places, cookie);
+    if (s.kmFromCampus !== null) {
+      await call(
+        fetcher,
+        origin,
+        '/api/v1/users/me/discovery',
+        'PATCH',
+        { locationVisibility: 'distance' },
+        cookie,
+      );
+      const { latitude, longitude } = SAMPLE_PLACES.center;
+      await call(
+        fetcher,
+        origin,
+        '/api/v1/users/me/location',
+        'PATCH',
+        { coordinates: { latitude: latitude + s.kmFromCampus / 111.195, longitude } },
+        cookie,
+      );
+    }
   }
   return SAMPLE_STUDENTS.length;
 }

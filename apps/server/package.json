@@ -33,13 +33,16 @@
     "@begin/eslint-config": "workspace:*",
     "@begin/typescript-config": "workspace:*",
     "@cloudflare/workers-types": "^5.20261217.1",
+    "@hono/node-server": "^2.1.13",
     "@libsql/client": "^0.18.0",
     "@types/node": "^24.19.5",
+    "@types/ws": "^8.18.2",
     "@vitest/coverage-v8": "^5.1.2",
     "drizzle-orm": "^0.45.4",
     "eslint": "^10.17.0",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2",
-    "wrangler": "^4.177.0"
+    "wrangler": "^4.177.0",
+    "ws": "^8.23.4"
   }
 }

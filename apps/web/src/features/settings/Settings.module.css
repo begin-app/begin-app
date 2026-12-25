@@ -47,6 +47,45 @@
   overflow-wrap: anywhere;
 }
 
+.locationRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.rowActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.subhead {
+  margin: 0 0 8px;
+  font-size: var(--text-md);
+  font-weight: 600;
+}
+
+.blockList {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.blockList li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.blockList li > span {
+  flex: 1;
+}
+
 @media (max-width: 860px) {
   .page {
     padding-inline: var(--space-4);

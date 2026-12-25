@@ -91,40 +91,50 @@ when the repository variable `DEPLOY_ENABLED=true` is set together with the secr
   security
 - [docs/database.md](docs/database.md): tables, relationships, deletion behaviour, migrations
 - [docs/api.md](docs/api.md): conventions, error codes, every endpoint, typed client
-
-
-
-
+- [docs/discovery.md](docs/discovery.md): hyperlocal people discovery: location, search,
+  ranking, privacy model, API, scaling
+- [docs/realtime-messaging.md](docs/realtime-messaging.md): direct and group messaging,
+  WebSocket protocol, auth flow, deployment, scaling limits, troubleshooting
 
 ## Running Locally
 
 ### Prerequisites
+
 - Node.js `>=22.13.0`
 - `pnpm` (`11.7.0`)
 
 ### 1. Install dependencies
+
 ```bash
 pnpm install
 ```
 
 ### 2. Start the API server
+
 Run the local seeded API server (for web development):
+
 ```bash
 pnpm dev:api:local
 ```
+
 Or run the full `@begin/server` dev server:
+
 ```bash
 pnpm dev
 ```
 
 ### 3. Start the web app
+
 In a separate terminal:
+
 ```bash
 pnpm dev:web
 ```
+
 The web app will be available at `http://localhost:5173`.
 
 ### Production Build & Serve (Optional)
+
 ```bash
 pnpm --filter @begin/web build
 pnpm --filter @begin/web start

@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { createMemoryRouter, Outlet, RouterProvider } from 'react-router';
 import { ApiProvider } from '~/app/providers/ApiProvider';
 import { Toaster } from '~/components/shared/Toaster';
+import { RealtimeProvider } from '~/features/messages/realtime/RealtimeProvider';
 import type { ApiClient } from '~/lib/api';
 import { StoresProvider } from '~/stores/StoresProvider';
 
@@ -14,7 +15,7 @@ export interface ScreenUser {
 }
 
 /**
- * Renders a screen the way the app does: inside the API, query and store providers and under the
+ * Renders a screen the way the app does: inside the API, query, store and realtime providers and under the
  * `/app` layout route (whose loader data is the signed-in user). Other paths render a marker so
  * tests can assert where a link or navigation went.
  */
@@ -25,7 +26,15 @@ export function renderScreen(
     user,
     path = '/app/x',
     url = path,
-  }: { api: ApiClient; user: ScreenUser; path?: string; url?: string },
+    realtimeUrl = null,
+  }: {
+    api: ApiClient;
+    user: ScreenUser;
+    path?: string;
+    url?: string;
+    /** WebSocket URL for live updates; null renders without a connection. */
+    realtimeUrl?: string | null;
+  },
 ) {
   const queryClient = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
@@ -51,7 +60,10 @@ export function renderScreen(
     <QueryClientProvider client={queryClient}>
       <ApiProvider origin="http://api.test" client={api}>
         <StoresProvider>
-          <RouterProvider router={router} />
+          {/* As in AppShell: one realtime provider around every signed-in screen. */}
+          <RealtimeProvider url={realtimeUrl} meId={user.id}>
+            <RouterProvider router={router} />
+          </RealtimeProvider>
           <Toaster />
         </StoresProvider>
       </ApiProvider>

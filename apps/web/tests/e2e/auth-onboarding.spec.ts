@@ -9,7 +9,13 @@ test.describe('sign up, log in and onboarding', () => {
 
   test('a new student signs up, makes a page and lands on Today', async ({ page }) => {
     await signUpInUi(page, 'Riya Sen');
-    await page.getByRole('radio', { name: /I want to join a team/ }).click();
+    // The page is server-rendered: a click that lands before hydration is lost, so retry
+    // until the choice registers. (It decides where "Finish" goes.)
+    const join = page.getByRole('radio', { name: /I want to join a team/ });
+    await expect(async () => {
+      await join.click();
+      await expect(join).toBeChecked({ timeout: 1000 });
+    }).toPass();
     await page.getByRole('button', { name: 'Continue' }).click();
     await expect(page.getByRole('heading', { name: 'Make your page' })).toBeVisible();
     await page.getByLabel('College', { exact: true }).fill('Galotias University');

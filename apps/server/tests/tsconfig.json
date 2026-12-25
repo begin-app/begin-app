@@ -5,5 +5,5 @@
     "types": ["node"]
   },
   "include": [".", "../src"],
-  "exclude": ["../src/index.ts"]
+  "exclude": ["../src/index.ts", "../src/realtime/worker"]
 }
