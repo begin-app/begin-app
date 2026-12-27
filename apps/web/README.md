@@ -51,7 +51,8 @@ tests/
 ```
 
 State: TanStack Query holds server data (`lib/queries.ts` is shared by loaders and components,
-so SSR-prefetched data hydrates without refetching). Zustand holds UI state only.
+so SSR-prefetched data hydrates without refetching; in-app navigation opens from that cache when
+it can, see `app/cache-first.ts`). Zustand holds UI state only.
 
 ## Checks
 

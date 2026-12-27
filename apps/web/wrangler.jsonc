@@ -28,6 +28,10 @@
     // service binding, not the public internet.
     "production": {
       "workers_dev": false,
+      // Beside the API Worker and its database (see apps/server/wrangler.jsonc), so the API
+      // calls made while rendering a page stay inside one region. Static assets are still
+      // served from the edge nearest the visitor, before this Worker runs.
+      "placement": { "mode": "targeted", "region": "aws:ap-south-1" },
       // www.getbegin.me is redirected to the apex by a Cloudflare Redirect Rule (see
       // CLOUDFLARE_DEPLOYMENT.md), so cookies and OAuth callbacks always use one host.
       "routes": [{ "pattern": "getbegin.me/*", "zone_name": "getbegin.me" }],

@@ -72,6 +72,11 @@
     // https://getbegin.me/api/auth/callback/google.
     "production": {
       "workers_dev": false,
+      // Run next to the Turso database (aws-ap-south-1, Mumbai) instead of wherever a visitor's
+      // request lands (Indian traffic often reaches Europe). Every request makes several
+      // database round trips over a fresh connection, so each one costs a few ms there
+      // instead of ~130 ms. Change this together with the database's region.
+      "placement": { "mode": "targeted", "region": "aws:ap-south-1" },
       "vars": {
         "BETTER_AUTH_URL": "https://getbegin.me",
         "CORS_ORIGINS": "https://getbegin.me",

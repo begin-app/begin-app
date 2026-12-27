@@ -1,6 +1,8 @@
 import { HydrationBoundary } from '@tanstack/react-query';
 import { Search } from '~/features/search/Search';
 import { queries } from '~/lib/queries';
+import { qk } from '~/lib/query-keys';
+import { cached } from '../cache-first';
 import { servicesContext } from '../context';
 import { ignore, prefetch } from '../prefetch.server';
 import type { Route } from './+types/app.search';
@@ -20,6 +22,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export function meta({ loaderData }: Route.MetaArgs): Route.MetaDescriptors {
   return [{ title: loaderData.q ? `${loaderData.q} — Search — Begin` : 'Search — Begin' }];
+}
+
+/** In-app navigation: open from the cache when this search's results are already loaded. */
+export async function clientLoader({ request, serverLoader }: Route.ClientLoaderArgs) {
+  const q = (new URL(request.url).searchParams.get('q') ?? '').trim().slice(0, 100);
+  const keys = q ? [qk.ventures, qk.people(q), qk.publicVentures(q)] : [qk.ventures];
+  if (cached(...keys)) return { q, dehydrated: undefined };
+  return serverLoader();
 }
 
 export default function SearchRoute({ loaderData }: Route.ComponentProps) {
