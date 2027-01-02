@@ -1,0 +1,241 @@
+/* Six loose pieces that become one page while the screen holds still (OnePage.tsx). */
+
+.run {
+  height: 300vh;
+  height: 300svh;
+  margin-top: clamp(72px, 6.9vw, 132px);
+}
+
+.stage {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(16px, 3vh, 36px);
+  height: 100vh;
+  height: 100svh;
+}
+
+.title {
+  text-align: center;
+}
+
+.page {
+  position: relative;
+  display: grid;
+  grid-template-areas:
+    'need  save'
+    'who   work'
+    'time  far'
+    'hello hello';
+  grid-template-columns: 1fr 1fr;
+  width: 34em;
+  padding: 0.6em;
+  border: 1.5px dashed rgb(20 20 20 / 0.3);
+  border-radius: var(--round);
+  font-size: min(1.15vw, 1.75vh, 18px);
+  line-height: 1.35;
+}
+
+.solid {
+  position: absolute;
+  inset: -1.5px;
+  border: 1.5px solid var(--ink);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.page b {
+  font-weight: 600;
+}
+
+.piece {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 0.6em;
+  padding: 1em;
+  border: 1px solid transparent;
+  border-radius: var(--round);
+}
+
+.piece small {
+  color: var(--muted);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+.need {
+  grid-row: need;
+  grid-column: 1 / -1;
+  padding-right: 8em;
+}
+
+.need p {
+  font-family: var(--font-display);
+  font-size: 1.5em;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+.need b {
+  background: linear-gradient(var(--c3), var(--c3)) 0 88% / 100% 38% no-repeat;
+}
+
+.save {
+  position: relative;
+  z-index: 1;
+  grid-area: save;
+  align-self: start;
+  justify-items: center;
+  justify-self: end;
+  width: 8em;
+  color: var(--ink);
+}
+
+.save svg {
+  width: 26px;
+  height: 26px;
+  color: var(--deep);
+}
+
+.who {
+  display: grid;
+  grid-area: who;
+  align-content: end;
+  justify-items: center;
+  gap: 0.4em;
+  padding: 0.6em;
+  border-top: 1px solid var(--rule);
+}
+
+.who svg {
+  width: auto;
+  max-width: none;
+  height: 10em;
+}
+
+.work {
+  grid-area: work;
+  align-content: end;
+  justify-items: center;
+  border-top-color: var(--rule);
+}
+
+.work small {
+  justify-self: start;
+}
+
+.work img {
+  width: auto;
+  max-width: 100%;
+  height: 7em;
+}
+
+.work > span {
+  font-size: 0.9em;
+  font-weight: 500;
+}
+
+.time {
+  grid-area: time;
+  border-top-color: var(--rule);
+}
+
+.far {
+  grid-area: far;
+  border-top-color: var(--rule);
+}
+
+.week {
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 0.25em;
+  width: 100%;
+}
+
+.week i {
+  height: 1.4em;
+  border-radius: 4px;
+  background: var(--paper);
+}
+
+.week .taken {
+  background: var(--c1);
+}
+
+.road {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  width: 100%;
+  height: 1.4em;
+  font-size: 0.9em;
+}
+
+.road i {
+  flex: 1;
+  border-top: 2px dashed var(--ink);
+}
+
+.hello {
+  grid-area: hello;
+  border-top-color: var(--rule);
+}
+
+.hello p {
+  justify-self: end;
+  padding: 0.7em 1.1em;
+  border-radius: 12px 12px 4px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.note {
+  color: var(--muted);
+}
+
+@media (max-width: 767px) {
+  .run {
+    height: auto;
+    padding: 0 var(--side);
+  }
+
+  .stage {
+    position: static;
+    height: auto;
+  }
+
+  .page {
+    width: 100%;
+    max-width: 420px;
+    font-size: 14px;
+  }
+
+  .need {
+    padding-right: 5em;
+  }
+
+  .save {
+    width: 6.5em;
+    padding-inline: 0.2em;
+    text-align: center;
+  }
+
+  .who svg {
+    height: 8em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .run {
+    height: auto;
+  }
+
+  .stage {
+    position: static;
+    height: auto;
+  }
+}

@@ -1,0 +1,228 @@
+/* The sixth section: example people as a hand of cards that turn over (MeetPeople.tsx). */
+
+.people {
+  overflow: clip;
+}
+
+.top {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.hint {
+  color: var(--muted);
+}
+
+/* --w is one card. Five of them, a little apart, always fit the screen. */
+.fan {
+  --w: min(17vw, 38vh, 290px);
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: calc(var(--w) * 0.07);
+  margin: clamp(28px, 5vh, 64px) 0 0;
+  padding: 0;
+  font-size: clamp(12px, calc(var(--w) / 17), 16px);
+  list-style: none;
+}
+
+.slot {
+  position: relative;
+  flex: none;
+  width: var(--w);
+  height: calc(var(--w) * 1.48);
+  rotate: calc(var(--at) * 4deg);
+  translate: 0 calc(var(--drop) * var(--w) * 0.055);
+  transition:
+    rotate 0.5s var(--ease-out),
+    translate 0.5s var(--ease-out);
+}
+
+.deal,
+.card,
+.turn {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.card {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  perspective: 1200px;
+  cursor: pointer;
+  transition:
+    translate 0.45s var(--ease-out),
+    scale 0.45s var(--ease-out);
+}
+
+.card:focus-visible {
+  border-radius: var(--round);
+  outline: 2px solid var(--ink);
+  outline-offset: 4px;
+}
+
+.turn {
+  position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.75s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.face {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0.7em;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+  background: #fff;
+  box-shadow: 0 22px 40px -30px rgb(20 20 20 / 0.45);
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+}
+
+/* ---------- The work, facing you ---------- */
+
+.work {
+  display: grid;
+  flex: 1;
+  place-items: center;
+  min-height: 0;
+  border-radius: var(--round);
+  background: var(--c4);
+}
+
+.work img {
+  width: 68%;
+  height: auto;
+  max-height: 82%;
+}
+
+.made {
+  min-height: 6.4em;
+  padding: 0.9em 0.35em 0.4em;
+  font-family: var(--font-display);
+  font-size: 1.12em;
+  font-weight: 600;
+  line-height: 1.28;
+  letter-spacing: -0.01em;
+}
+
+/* ---------- Who made it, on the back ---------- */
+
+.back {
+  align-items: center;
+  gap: 0.15em;
+  border-color: var(--ink);
+  text-align: center;
+  transform: rotateY(180deg);
+}
+
+.stand {
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  margin-bottom: 0.6em;
+  padding: 6% 2% 3%;
+  border-radius: var(--round);
+  background: var(--c2);
+}
+
+.stand svg {
+  width: auto;
+  max-width: 100%;
+  height: 98%;
+}
+
+.name {
+  font-family: var(--font-display);
+  font-size: 1.6em;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.facts {
+  display: grid;
+  gap: 0.15em;
+  width: 100%;
+  margin-top: 0.5em;
+  padding: 0.7em 0 0.2em;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+}
+
+/* ---------- Turned: by a tap, the keyboard, or pointing with a mouse ---------- */
+
+.turned {
+  scale: 1.06;
+  translate: 0 -18px;
+}
+
+.turned .turn,
+.card:focus-visible .turn {
+  transform: rotateY(180deg);
+}
+
+.slot:has(.turned) {
+  z-index: 2;
+  rotate: 0deg;
+}
+
+/* The slot listens and stays put, so the pointer never loses a card that moves. */
+@media (hover: hover) {
+  .slot:hover {
+    z-index: 2;
+    rotate: 0deg;
+  }
+
+  .slot:hover .card {
+    scale: 1.06;
+    translate: 0 -18px;
+  }
+
+  .slot:hover .turn {
+    transform: rotateY(180deg);
+  }
+}
+
+/* ---------- Phones: one card at a time, swiped sideways ---------- */
+
+@media (max-width: 767px) {
+  .fan {
+    --w: min(72vw, 290px);
+    justify-content: flex-start;
+    gap: 14px;
+    /* Room inside for a turned card, which rises and grows: a box that scrolls cuts off what
+       leaves it. The margins take the same room back, so nothing around the cards moves. */
+    margin: calc(clamp(28px, 5vh, 64px) - 34px) calc(var(--side) * -1) -30px;
+    padding: 34px var(--side) 30px;
+    overflow-x: auto;
+    font-size: 15px;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .slot {
+    rotate: none;
+    translate: none;
+    scroll-snap-align: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slot,
+  .card,
+  .turn {
+    transition: none;
+  }
+}

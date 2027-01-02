@@ -1,0 +1,97 @@
+/* The seventh section: four steps drawn as stairs, and a character who climbs them (FourSteps.tsx). */
+
+.top {
+  display: grid;
+  gap: 12px;
+  margin-bottom: clamp(24px, 3vw, 56px);
+}
+
+.stairs {
+  position: relative;
+  height: clamp(440px, 72vh, 660px);
+  container-type: size;
+}
+
+.stairs ol {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  align-items: end;
+  gap: var(--gap);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stairs li {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  height: calc(40% + var(--i) * 12%);
+  padding: clamp(14px, 1.5vw, 28px);
+  border-radius: var(--round);
+  background: var(--c4);
+}
+
+.stairs li:nth-child(2) {
+  background: var(--c3);
+}
+
+.stairs li:nth-child(3) {
+  background: var(--c2);
+}
+
+.stairs li:nth-child(4) {
+  background: var(--c1);
+}
+
+.stairs h3 {
+  font-size: 1.35em;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.stairs li p {
+  font-size: 0.85em;
+}
+
+/* A point on top of a step; the character stands on it, centred by the middle of the body. Until
+   it can climb, it stands on the last step. */
+.walker {
+  position: absolute;
+  bottom: 76%;
+  left: 87.5%;
+  z-index: 1;
+  width: 0;
+  height: 22cqh;
+}
+
+.walker > svg {
+  position: absolute;
+  top: 0;
+  left: calc(-22cqh * var(--body));
+  width: auto;
+  max-width: none;
+  height: 22cqh;
+}
+
+@media (max-width: 767px) {
+  .stairs {
+    height: auto;
+    container-type: normal;
+  }
+
+  .stairs ol {
+    position: static;
+    grid-template-columns: 1fr;
+  }
+
+  .stairs li {
+    height: auto;
+  }
+
+  .walker {
+    display: none;
+  }
+}

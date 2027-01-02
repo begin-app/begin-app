@@ -1,0 +1,476 @@
+/*
+ * The first section: the team with one place empty, then "What is Begin" (Opening.tsx).
+ * On phones and with reduced motion the two parts follow each other. `.live` lays them over one
+ * another, and the panels of the first become the ring of the second.
+ */
+
+.opening {
+  position: relative;
+}
+
+.pin {
+  position: relative;
+}
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  gap: clamp(24px, 4.5svh, 52px);
+  height: 100svh;
+  min-height: 560px;
+  padding: clamp(104px, 12.5svh, 150px) var(--side) 0;
+  overflow: clip;
+}
+
+.copy {
+  display: grid;
+  justify-items: center;
+  gap: clamp(16px, 2.2svh, 26px);
+  text-align: center;
+}
+
+.copy .title {
+  font-size: clamp(40px, min(5.7vw, 11svh), 124px);
+}
+
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 16px 32px;
+}
+
+.lead p {
+  max-width: 31em;
+  text-align: left;
+}
+
+/* ---------- The team ---------- */
+
+.row {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: flex-end;
+  gap: clamp(8px, 0.9vw, 18px);
+  min-height: 300px;
+}
+
+.slot {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: calc(var(--tall) * 1%);
+}
+
+.box {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--round) var(--round) 0 0;
+}
+
+.fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--tone);
+  container-type: size;
+  transition: background-color 0.4s;
+}
+
+.gap .fill {
+  background: #fff;
+}
+
+.gap .fill::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2px dashed var(--ink);
+  border-radius: inherit;
+  opacity: 0.55;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.full .fill {
+  background: var(--tone);
+}
+
+.full .fill::after {
+  opacity: 0;
+}
+
+.label {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 2;
+  display: grid;
+  gap: 3px;
+  padding: clamp(12px, 1.25vw, 24px);
+  font-size: clamp(13px, 1vw, 18px);
+  line-height: 1.35;
+}
+
+.label b {
+  font-family: var(--font-display);
+  font-size: 1.5em;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+/* Where a character stands. Its height follows the panel. */
+.stand {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: min(106cqw, 68cqh);
+  container-type: size;
+}
+
+.folk {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 0;
+  height: 100%;
+}
+
+.folk > svg {
+  position: absolute;
+  top: 0;
+  left: calc(100cqh * var(--body, var(--middle)) * -1);
+  width: auto;
+  max-width: none;
+  height: 100%;
+}
+
+/* People who try the empty place wait out of sight, to the right. */
+.guest {
+  transform: translateX(170cqw);
+}
+
+.ghost {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  height: min(84cqw, 50cqh);
+  translate: -50%;
+  transition: opacity 0.25s;
+}
+
+.ghost path {
+  fill: none;
+  opacity: 0.55;
+  stroke: var(--ink);
+  stroke-dasharray: 5 5;
+  stroke-width: 1.6;
+}
+
+.full .ghost {
+  opacity: 0;
+}
+
+.touch {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 0;
+  border-radius: inherit;
+  background: none;
+  cursor: pointer;
+}
+
+.touch:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: -6px;
+}
+
+/* ---------- What is Begin ---------- */
+
+.intro {
+  position: relative;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  grid-template-columns: 34% 1fr;
+  min-height: 100svh;
+  padding: clamp(88px, 7.5vw, 140px) var(--side) 24px;
+  background: #fff;
+}
+
+.hand {
+  height: max-content;
+  padding-top: 0.2em;
+}
+
+.statement {
+  max-width: 24em;
+}
+
+.system {
+  --core: min(11.6vw, 21svh);
+  --orbit: calc(var(--core) * 1.03);
+  position: absolute;
+  top: 64%;
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+
+.middle {
+  position: absolute;
+  top: calc(var(--core) / -2);
+  left: calc(var(--core) / -2);
+  width: var(--core);
+  height: var(--core);
+}
+
+.core {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--c1);
+}
+
+.seat {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform: rotate(var(--a)) translateY(calc(var(--orbit) * -1)) rotate(calc(var(--a) * -1));
+}
+
+.seat .planet {
+  position: absolute;
+  top: calc(var(--core) * -0.31);
+  left: calc(var(--core) * -0.31);
+  display: grid;
+  place-items: center;
+  width: calc(var(--core) * 0.62);
+  height: calc(var(--core) * 0.62);
+  border-radius: 12px;
+  background: var(--tone);
+}
+
+.planet img {
+  width: 68%;
+  height: auto;
+}
+
+.seat .round {
+  border-radius: 50%;
+}
+
+.note {
+  position: absolute;
+  top: 64%;
+  left: 71%;
+  width: min(25%, 22em);
+  translate: 0 -50%;
+}
+
+/* ---------- The two parts as one scene ---------- */
+
+/* The height is there before the scene starts, so links to later sections land in the right place. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .opening {
+    height: 255svh;
+  }
+}
+
+.live .pin {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  overflow: hidden;
+}
+
+.live .hero,
+.live .intro {
+  position: absolute;
+  inset: 0;
+  height: auto;
+  min-height: 0;
+}
+
+.live .hero {
+  z-index: 2;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.live .copy {
+  pointer-events: auto;
+  will-change: transform;
+}
+
+.live .box {
+  pointer-events: auto;
+  will-change: transform, width, height;
+}
+
+.live .stand {
+  bottom: auto;
+}
+
+.live .core,
+.live .seated {
+  display: none;
+}
+
+/* ---------- On load the panels rise, from the middle out. ---------- */
+
+@keyframes panel-rise {
+  from {
+    translate: 0 110%;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .slot {
+    animation: panel-rise 0.9s cubic-bezier(0.215, 0.61, 0.355, 1) calc(var(--from-middle) * 70ms)
+      backwards;
+  }
+
+  /* On a first visit they wait for the curtain to lift. */
+  :global([data-curtain]:not([hidden], [data-lift])) ~ main .slot {
+    animation-play-state: paused;
+  }
+}
+
+/* Without motion nobody walks in: whoever's turn it is simply stands there. */
+@media (prefers-reduced-motion: reduce) {
+  .guest {
+    display: none;
+  }
+
+  .turn {
+    display: block;
+    transform: none;
+  }
+}
+
+/* ---------- Sizes ---------- */
+
+@media (max-width: 767px) {
+  .hero {
+    gap: 32px;
+    height: auto;
+    min-height: 0;
+    padding-top: 104px;
+  }
+
+  .copy {
+    justify-items: start;
+    gap: 16px;
+    text-align: left;
+  }
+
+  .copy .title {
+    font-size: clamp(38px, 11.4vw, 64px);
+  }
+
+  .lead {
+    justify-content: flex-start;
+  }
+
+  .row {
+    flex: none;
+    height: 330px;
+    min-height: 0;
+  }
+
+  .outer {
+    display: none;
+  }
+
+  .label {
+    padding: 12px 10px;
+  }
+
+  .label b {
+    font-size: 16px;
+  }
+
+  .label span {
+    font-size: 12.5px;
+  }
+
+  .stand {
+    height: min(114cqw, 52cqh);
+  }
+
+  .ghost {
+    height: min(110cqw, 42cqh);
+  }
+
+  .intro {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-height: 0;
+    padding-top: 72px;
+    padding-bottom: 72px;
+  }
+
+  .system {
+    --core: 34vw;
+    position: relative;
+    top: auto;
+    margin: 46vw 0;
+  }
+
+  .note {
+    position: static;
+    width: auto;
+    translate: none;
+  }
+}
+
+/* A short laptop screen: the ring stays clear of the sentence. */
+@media (min-width: 768px) and (max-height: 760px) {
+  .intro {
+    padding-top: 11svh;
+  }
+
+  .intro .statement {
+    font-size: min(2.85vw, 5.4svh);
+  }
+
+  .system {
+    --core: min(11.6vw, 20svh);
+    top: 67%;
+  }
+
+  .note {
+    top: 67%;
+  }
+}
+
+/* An upright tablet */
+@media (min-width: 768px) and (max-aspect-ratio: 1/1) {
+  .row {
+    flex: none;
+    height: 52svh;
+    margin-top: auto;
+  }
+
+  .system {
+    --core: 17vw;
+    top: 52%;
+    left: 36%;
+  }
+
+  .note {
+    top: 52%;
+  }
+}

@@ -1,0 +1,472 @@
+/* The fifth section: six panels in a row, one open at a time (Highlights.tsx). */
+
+.top {
+  display: grid;
+  gap: 12px;
+  margin-bottom: clamp(24px, 3vw, 56px);
+}
+
+.row {
+  --shut: clamp(104px, 9.4vw, 168px);
+  --tall: clamp(480px, 74vh, 700px);
+  --inset: clamp(14px, 1.3vw, 24px);
+  display: flex;
+  gap: var(--gap);
+  height: var(--tall);
+  container-type: inline-size;
+}
+
+.panel {
+  position: relative;
+  flex: 0 0 var(--shut);
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--tone);
+  transition: flex-grow 0.7s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.open {
+  flex-grow: 1;
+}
+
+.panel h3 {
+  position: relative;
+  z-index: 2;
+  font-size: clamp(17px, 1.35vw, 25px);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+}
+
+.panel h3 button {
+  display: block;
+  width: var(--shut);
+  padding: var(--inset);
+  border: 0;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* The whole of a closed panel opens it. */
+.panel:not(.open) h3 button::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--shut);
+  height: var(--tall);
+}
+
+.panel h3 button:focus-visible {
+  border-radius: var(--round);
+  outline: 3px solid var(--ink);
+  outline-offset: -4px;
+}
+
+.open h3 button {
+  width: auto;
+  font-size: 1.4em;
+  cursor: default;
+}
+
+.guide {
+  --zoom: 0.8;
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--shut);
+  height: calc(var(--shut) * 1.15);
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.open .guide {
+  opacity: 0;
+}
+
+/* The open content keeps its final width all along, so nothing re-wraps while a panel grows. */
+.body {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: grid;
+  grid-template-columns: 38% 1fr;
+  width: calc(100cqw - 5 * var(--shut) - 5 * var(--gap));
+  padding-top: clamp(76px, 6.4vw, 120px);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.2s,
+    visibility 0.2s;
+}
+
+.open .body {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 0.4s 0.35s,
+    visibility 0s 0.35s;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 var(--inset) var(--inset);
+}
+
+.text p {
+  max-width: 20em;
+}
+
+.text ul,
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.text li {
+  padding: 0.65em 0;
+  border-top: 1px solid var(--rule);
+  font-size: 0.88em;
+  font-weight: 500;
+}
+
+.scene {
+  display: grid;
+  place-items: center;
+  min-width: 0;
+  padding: 0 var(--inset) var(--inset) 0;
+}
+
+.screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 22px;
+  width: 100%;
+  height: 100%;
+  padding: 7%;
+  overflow: hidden;
+  border-radius: 8px;
+  background: #fff;
+  font-size: clamp(13px, 1.1vw, 20px);
+  container-type: inline-size;
+}
+
+/* ---------- Parts the scenes share ---------- */
+
+.face {
+  --zoom: 1.2;
+  display: block;
+  flex: none;
+  width: 3.2em;
+  height: 3.2em;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.cursor {
+  position: absolute;
+  right: 12%;
+  bottom: 14%;
+  display: flex;
+}
+
+.cursor svg {
+  width: 20px;
+  height: 20px;
+}
+
+.cursor path {
+  fill: var(--ink);
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.cursor b {
+  margin: 14px 0 0 -2px;
+  padding: 0.3em 0.8em;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* ---------- Say who you need ---------- */
+
+.ask {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 5.4cqw, 46px);
+  font-weight: 500;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.ask b {
+  background: linear-gradient(var(--c3), var(--c3)) 0 88% / 100% 38% no-repeat;
+  font-weight: 600;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chips span {
+  padding: 0.55em 1.1em;
+  border-radius: 99px;
+  background: var(--c4);
+  font-weight: 500;
+}
+
+/* ---------- See what they have made ---------- */
+
+.pages {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+}
+
+.pages > span {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--c4);
+}
+
+.pages > span:nth-child(even) {
+  background: var(--c3);
+}
+
+.pages img {
+  width: auto;
+  max-width: 84%;
+  height: 74%;
+}
+
+.by {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.by b,
+.list b {
+  display: block;
+}
+
+/* ---------- Time and distance stay clear ---------- */
+
+.meter {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 10px 20px;
+}
+
+.meter i {
+  grid-column: 1 / -1;
+  height: 14px;
+  overflow: hidden;
+  border-radius: 99px;
+  background: var(--paper);
+}
+
+.meter u {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  background: var(--ink);
+}
+
+.faces {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+  font-size: 1.15em;
+}
+
+/* ---------- Keep the people you like ---------- */
+
+.list {
+  display: grid;
+}
+
+.list li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 1em 0;
+  border-bottom: 1px solid var(--rule);
+}
+
+.list li > span:nth-of-type(2) {
+  flex: 1;
+}
+
+.list em {
+  padding: 0.4em 0.9em;
+  border-radius: 99px;
+  background: var(--c1);
+  font-size: 0.85em;
+  font-style: normal;
+  font-weight: 600;
+}
+
+/* ---------- Start with a hello ---------- */
+
+.chat {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+
+.chat p {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  max-width: 90%;
+  padding: 0.55em 1.1em 0.55em 0.55em;
+  border-radius: 12px;
+  background: var(--paper);
+}
+
+.chat .mine {
+  justify-self: end;
+  padding: 0.8em 1.1em;
+  background: var(--ink);
+  color: #fff;
+}
+
+.chat .face {
+  width: 2.4em;
+  height: 2.4em;
+}
+
+/* ---------- Be found for your work ---------- */
+
+.found {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 16px;
+  height: 100%;
+}
+
+.big {
+  align-self: center;
+  border-radius: 50%;
+  background: var(--c2);
+  aspect-ratio: 1;
+}
+
+.slots {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.slots > span {
+  display: grid;
+  place-items: center;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 8px;
+  background: var(--paper);
+}
+
+.slots > span > span {
+  display: grid;
+  place-items: center;
+}
+
+.slots img {
+  width: 70%;
+  height: auto;
+}
+
+/* ---------- Small screens: the panels stack and open downwards ---------- */
+
+@media (max-width: 899px) {
+  .row {
+    flex-direction: column;
+    height: auto;
+    container-type: normal;
+  }
+
+  .panel,
+  .open {
+    flex: none;
+  }
+
+  .panel h3 button,
+  .open h3 button {
+    width: 100%;
+    padding: 18px;
+    font-size: 1.15em;
+  }
+
+  .panel:not(.open) h3 button::after,
+  .guide {
+    display: none;
+  }
+
+  .body {
+    position: static;
+    display: none;
+    grid-template-columns: 1fr;
+    width: auto;
+    padding: 0;
+  }
+
+  .open .body {
+    display: grid;
+  }
+
+  .text {
+    padding: 0 18px 16px;
+  }
+
+  .scene {
+    height: 320px;
+    padding: 0 12px 12px;
+  }
+
+  .screen {
+    gap: 12px;
+    padding: 16px;
+    font-size: 13px;
+  }
+
+  .ask {
+    font-size: 21px;
+  }
+
+  .chat {
+    gap: 7px;
+  }
+
+  .chat p {
+    font-size: 12.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel,
+  .guide,
+  .body,
+  .open .body {
+    transition: none;
+  }
+}

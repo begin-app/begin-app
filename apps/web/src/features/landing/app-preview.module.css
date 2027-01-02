@@ -1,0 +1,465 @@
+/* The third section: blue squares clear away and the app rises (AppPreview.tsx). */
+
+.preview {
+  z-index: 3;
+  overflow: clip;
+  background: #fff;
+  text-align: center;
+}
+
+.squares {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  pointer-events: none;
+}
+
+/* They overlap by a pixel, so no white lines show between them. */
+.squares i {
+  margin: 0 -1px -1px 0;
+  background: var(--c2);
+  aspect-ratio: 1;
+  visibility: hidden;
+}
+
+.room {
+  width: min(74vw, 1500px);
+  margin: clamp(36px, 4.5vw, 80px) auto 0;
+  perspective: 1400px;
+}
+
+/* ---------- The app, drawn to scale: 1u is 12px of an app 1200px wide. ---------- */
+
+.app {
+  --u: calc(min(74vw, 1500px) / 100);
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+  background: #fff;
+  box-shadow: 0 30px 70px -40px rgb(20 20 20 / 0.35);
+  font-size: calc(1.22 * var(--u));
+  line-height: 1.4;
+  text-align: left;
+}
+
+.app svg {
+  flex: none;
+}
+
+.app small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.86em;
+}
+
+.app strong {
+  display: block;
+  font-weight: 600;
+}
+
+.top {
+  display: grid;
+  grid-template-columns: 1fr 36% 1fr;
+  align-items: center;
+  gap: 2%;
+  padding: calc(1.2 * var(--u)) calc(3.6 * var(--u));
+  border-bottom: 1px solid var(--rule);
+}
+
+.word {
+  font-family: var(--font-display);
+  font-size: 1.5em;
+  font-weight: 700;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  padding: 0.65em 1em;
+  border-radius: var(--round);
+  background: var(--paper);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.search svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+
+.you {
+  display: flex;
+  align-items: center;
+  justify-self: end;
+  gap: 1.25em;
+  font-weight: 500;
+}
+
+.page {
+  padding: calc(1.6 * var(--u)) calc(3.6 * var(--u)) 0;
+}
+
+.hello {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: calc(1.2 * var(--u));
+  border-bottom: 1px solid var(--rule);
+}
+
+.hello b {
+  font-family: var(--font-display);
+  font-size: 2em;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+
+.faces {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-weight: 600;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: 22% minmax(0, 1fr) 27%;
+  gap: calc(2.6 * var(--u));
+  height: calc(44 * var(--u));
+  padding-top: calc(1.4 * var(--u));
+  overflow: hidden;
+  mask-image: linear-gradient(#000 88%, transparent);
+}
+
+.side,
+.rail,
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: calc(0.9 * var(--u));
+  min-width: 0;
+}
+
+.card {
+  padding: 0.8em 0.9em;
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+  background: #fff;
+  transition:
+    translate 0.25s var(--ease-out),
+    box-shadow 0.25s var(--ease-out);
+}
+
+@media (hover: hover) {
+  .card:hover {
+    box-shadow: 0 10px 24px -14px rgb(20 20 20 / 0.3);
+    translate: 0 -3px;
+  }
+}
+
+.day,
+.person {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+
+.about {
+  flex: 1;
+  min-width: 0;
+}
+
+.tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.8em;
+  height: 2.8em;
+  border-radius: var(--round);
+  background: var(--paper);
+}
+
+.tile svg {
+  width: 1.4em;
+  height: 1.4em;
+}
+
+.hot {
+  background: var(--c3);
+  color: var(--deep);
+}
+
+.stage {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.3em;
+  margin: 0.6em 0;
+}
+
+.stage i {
+  height: 0.4em;
+  border-radius: 99px;
+  background: var(--paper);
+}
+
+.stage i:nth-child(-n + 2) {
+  background: var(--c1);
+}
+
+.composer {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+
+.field {
+  flex: 1;
+  padding: 0.7em 1em;
+  overflow: hidden;
+  border-radius: var(--round);
+  background: var(--paper);
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.askButton {
+  padding: 0.65em 1.1em;
+  border-radius: var(--round);
+  background: var(--c1);
+  box-shadow: 3px 3px 0 var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* A post's room opens from nothing, so the ones below slide down. */
+.slot {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+
+.slot > div {
+  min-height: 0;
+  padding-bottom: calc(0.9 * var(--u));
+  overflow: hidden;
+}
+
+.post {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6em 1em;
+}
+
+.from,
+.reply {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 0.7em;
+}
+
+.reply {
+  justify-content: space-between;
+}
+
+.post > p {
+  font-family: var(--font-display);
+  font-size: 1.35em;
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.post > img {
+  grid-row: 2;
+  grid-column: 2;
+  width: calc(7 * var(--u));
+  height: calc(5 * var(--u));
+  object-fit: contain;
+}
+
+.kind {
+  margin-left: auto;
+  padding: 0.2em 0.8em;
+  border-radius: 99px;
+  background: var(--paper);
+  font-size: 0.86em;
+  font-weight: 500;
+}
+
+.ask {
+  background: var(--c3);
+  color: var(--deep);
+}
+
+.button {
+  padding: 0.45em 1em;
+  border: 1.5px solid var(--ink);
+  border-radius: var(--round);
+  font-weight: 600;
+  white-space: nowrap;
+  transition:
+    background-color 0.3s,
+    color 0.3s;
+}
+
+.sent {
+  background: var(--ink);
+  color: #fff;
+}
+
+.like {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  padding: 0.35em 0.9em;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  font-weight: 500;
+}
+
+.like svg {
+  width: 1.15em;
+  height: 1.15em;
+}
+
+.dock {
+  display: flex;
+  gap: 0.25em;
+  width: max-content;
+  max-width: calc(100% - 16px);
+  margin: calc(1.8 * var(--u)) auto;
+  padding: 0.55em;
+  border-radius: 99px;
+  background: var(--ink);
+  color: #a9a9a4;
+}
+
+.dock > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.55em;
+  min-width: 3.5em;
+  height: 3em;
+  padding: 0 1em;
+  border-radius: 99px;
+  font-weight: 600;
+}
+
+.dock svg {
+  width: 1.5em;
+  height: 1.5em;
+}
+
+.dock > .on {
+  background: #fff;
+  color: var(--ink);
+}
+
+.preview .example {
+  margin-top: 20px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ---------- Staying busy ---------- */
+
+@keyframes nudge {
+  35% {
+    rotate: -8deg;
+    scale: 1.16;
+  }
+
+  70% {
+    rotate: 4deg;
+  }
+}
+
+@keyframes open {
+  from {
+    grid-template-rows: 0fr;
+  }
+}
+
+@keyframes land {
+  from {
+    opacity: 0;
+    scale: 0.94;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hot {
+    animation: nudge 0.6s var(--ease-out);
+  }
+
+  .arrive {
+    animation: open 0.7s var(--ease-out);
+  }
+
+  .arrive .post {
+    animation: land 0.7s var(--ease-out);
+  }
+}
+
+/* ---------- Phones: only the feed ---------- */
+
+@media (max-width: 767px) {
+  .squares {
+    grid-template-columns: repeat(8, 1fr);
+  }
+
+  .room {
+    width: 100%;
+  }
+
+  .app {
+    --u: 4.6px;
+    font-size: 12px;
+  }
+
+  .top {
+    grid-template-columns: 1fr auto;
+    padding: 10px 14px;
+  }
+
+  .search,
+  .side,
+  .rail,
+  .faces,
+  .askButton {
+    display: none;
+  }
+
+  .page {
+    padding: 12px 12px 0;
+  }
+
+  .columns {
+    grid-template-columns: 1fr;
+    gap: 10px;
+    height: 440px;
+    padding-top: 10px;
+  }
+
+  .feed {
+    gap: 10px;
+  }
+
+  .slot > div {
+    padding-bottom: 10px;
+  }
+
+  .post > img {
+    width: 56px;
+    height: 44px;
+  }
+
+  .dock > span {
+    min-width: 2.6em;
+    padding: 0 0.6em;
+  }
+}

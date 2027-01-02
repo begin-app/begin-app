@@ -116,23 +116,35 @@ describe('SSR', () => {
         />
       </StoresProvider>,
     );
-    expect(html).toContain('Example people, places and ventures on this page');
+    expect(html).toContain('The people, startups and work on this page are examples.');
     expect(html).toContain('href="/signup');
     // Nothing important waits for an animation: every beat and its words are in the first HTML.
-    for (const id of ['lost', 'how-it-works', 'trust', 'give', 'showcase', 'questions', 'join']) {
+    for (const id of [
+      'lost',
+      'how-it-works',
+      'places',
+      'highlights',
+      'people',
+      'steps',
+      'questions',
+    ]) {
       expect(html).toContain(`id="${id}"`);
     }
     for (const text of [
-      'Find the people closest',
-      'Need a designer for a hostel laundry app',
-      'Pin your ask on the campus board.',
-      'Walk your campus.',
-      'What can you give?',
-      'Four people are a team.',
-      'Ventures taking shape on Begin.',
+      'Your startup is one person short.',
+      'Startups keep',
+      'Anyone know a designer?',
+      'That is why Begin exists.',
+      'Help us draw our booking screen',
+      'Friends of friends',
+      'Booking screens for a clinic',
+      'One plain sentence is enough to start.',
+      'If you can build, sell, draw or write, startups can find you too.',
+      'People you could meet.',
+      'I ran the opening weekend for a neighbourhood book shop.',
+      'Agree on a first task and begin together.',
       'I do not code. Will anyone want me?',
-      'Your email address',
-      'Your seat',
+      'Show your work',
     ]) {
       expect(html).toContain(text);
     }

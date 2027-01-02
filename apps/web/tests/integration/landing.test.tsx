@@ -29,35 +29,40 @@ function renderLanding(signedIn = false) {
 /** Every IntersectionObserver the page makes, with the elements it watches, so tests can scroll. */
 const watchers: { cb: IntersectionObserverCallback; els: Element[] }[] = [];
 
-/** Pretend `id`'s section scrolled into (or out of) every observer watching it. */
-function scrollPast(id: string, inView: boolean) {
-  const el = document.getElementById(id);
-  for (const w of watchers.filter((x) => el && x.els.includes(el))) {
-    act(() => {
-      w.cb(
-        [{ target: el, isIntersecting: inView } as unknown as IntersectionObserverEntry],
+/** Pretend the section with this id came into view. */
+function scrollTo(id: string) {
+  const target = document.getElementById(id);
+  if (!target) throw new Error(id);
+  act(() => {
+    for (const { cb, els } of watchers) {
+      if (!els.includes(target)) continue;
+      cb(
+        [{ target, isIntersecting: true, boundingClientRect: new DOMRect() }] as never,
         {} as IntersectionObserver,
       );
-    });
-  }
+    }
+  });
 }
 
 beforeEach(() => {
-  // jsdom has neither; the page uses them for the nav, the badge and the dot field.
   watchers.length = 0;
+  // jsdom has none of these; the page uses them for the badge, the panels and font loading.
+  Object.defineProperty(document, 'fonts', {
+    configurable: true,
+    value: { ready: Promise.resolve() },
+  });
   vi.stubGlobal(
     'IntersectionObserver',
     class {
-      watcher: { cb: IntersectionObserverCallback; els: Element[] };
+      els: Element[] = [];
       constructor(cb: IntersectionObserverCallback) {
-        this.watcher = { cb, els: [] };
-        watchers.push(this.watcher);
+        watchers.push({ cb, els: this.els });
       }
       observe(el: Element) {
-        this.watcher.els.push(el);
+        this.els.push(el);
       }
       disconnect() {
-        this.watcher.els = [];
+        this.els.length = 0;
       }
     },
   );
@@ -83,74 +88,41 @@ describe('landing page', () => {
   it('shows every beat, with its anchor for the nav', () => {
     renderLanding();
     expect(
-      screen.getByRole('heading', { level: 1, name: /Find the people closest/ }),
+      screen.getByRole('heading', { level: 1, name: 'Your startup is one person short.' }),
     ).toBeInTheDocument();
-    for (const id of ['lost', 'how-it-works', 'trust', 'give', 'showcase', 'questions', 'join']) {
+    for (const id of [
+      'lost',
+      'how-it-works',
+      'places',
+      'highlights',
+      'people',
+      'steps',
+      'questions',
+    ]) {
       expect(document.getElementById(id), id).not.toBeNull();
     }
     const nav = screen.getByRole('navigation', { name: 'Main' });
     for (const [name, href] of [
-      ['How it works', '#how-it-works'],
-      ['Campus', '#trust'],
-      ['Ventures', '#showcase'],
+      ['How it works', '#steps'],
+      ['The app', '#how-it-works'],
       ['Questions', '#questions'],
     ] as const) {
       expect(within(nav).getByRole('link', { name })).toHaveAttribute('href', href);
     }
-    expect(within(nav).getByRole('link', { name: 'Join begin' })).toHaveAttribute(
+    expect(within(nav).getByRole('link', { name: 'Join Begin' })).toHaveAttribute(
       'href',
       '/signup',
     );
-    expect(screen.getAllByText('Example').length).toBeGreaterThan(0);
-  });
-
-  it('marks the section you are reading in the nav, and moves the droplet to what you point at', async () => {
-    const user = userEvent.setup();
-    renderLanding();
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    const drop = nav.querySelector('[data-on]');
-    const campus = within(nav).getByRole('link', { name: 'Campus' });
-    const questions = within(nav).getByRole('link', { name: 'Questions' });
-    expect(drop).toHaveAttribute('data-on', 'false');
-    expect(campus).not.toHaveAttribute('aria-current');
-
-    scrollPast('trust', true);
-    expect(campus).toHaveAttribute('aria-current', 'location');
-    expect(drop).toHaveAttribute('data-on', 'true');
-
-    // Pointing at another link takes the droplet there; the reading mark stays put.
-    await user.hover(questions);
-    expect(questions.className).toMatch(/here/);
-    expect(campus.className).not.toMatch(/here/);
-    expect(campus).toHaveAttribute('aria-current', 'location');
-
-    scrollPast('trust', false);
-    expect(campus).not.toHaveAttribute('aria-current');
-    await user.unhover(nav.querySelector('ul')?.parentElement as HTMLElement);
-    expect(drop).toHaveAttribute('data-on', 'false');
-
-    // Keyboard focus gets the droplet too.
-    act(() => {
-      questions.focus();
-    });
-    expect(drop).toHaveAttribute('data-on', 'true');
-    act(() => {
-      questions.blur();
-    });
-    expect(drop).toHaveAttribute('data-on', 'false');
-  });
-
-  it('glides to a section when a nav link is clicked, instead of jumping', async () => {
-    const user = userEvent.setup();
-    const scroll = vi.spyOn(Element.prototype, 'scrollIntoView');
-    renderLanding();
-    const nav = screen.getByRole('navigation', { name: 'Main' });
-    await user.click(within(nav).getByRole('link', { name: 'Campus' }));
-    const trust = document.getElementById('trust');
-    expect(scroll).toHaveBeenCalledWith({ behavior: 'smooth', block: 'start' });
-    expect(scroll.mock.contexts.at(-1)).toBe(trust);
-    expect(window.location.hash).toBe('#trust');
-    expect(trust).toHaveFocus();
+    // The page has one fixed colour: no colour button.
+    expect(within(nav).queryByRole('button')).toBeNull();
+    // The opening, the band after the six places and the last card all lead to sign-up.
+    const ways = screen.getAllByRole('link', { name: 'Find your people' });
+    expect(ways.map((link) => link.getAttribute('href'))).toEqual([
+      '/signup',
+      '/signup',
+      '/signup',
+    ]);
+    expect(screen.getByText('These are examples')).toBeInTheDocument();
   });
 
   it('offers Open Begin to someone signed in', () => {
@@ -160,160 +132,177 @@ describe('landing page', () => {
     expect(within(nav).queryByRole('link', { name: 'Log in' })).toBeNull();
   });
 
-  it('lets you pick a character by click or arrow keys, and the page follows', async () => {
-    const user = userEvent.setup();
+  it('hides the top bar while you read on, and brings it back when you scroll up', () => {
     renderLanding();
-    const group = screen.getByRole('radiogroup', { name: 'Pick who you are' });
-    const faces = within(group).getAllByRole('radio');
-    expect(faces).toHaveLength(6);
-    expect(faces.filter((f) => f.getAttribute('aria-checked') === 'true')).toHaveLength(0);
-
-    await user.click(within(group).getByRole('radio', { name: /Kabir/ }));
-    expect(within(group).getByRole('radio', { name: /Kabir/ })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
-    expect(
-      screen.getByText(/Good pick\. Scroll, and Kabir walks the campus with you\./),
-    ).toBeVisible();
-    // The chair at the end is now saved for Kabir.
-    expect(screen.getByText("Kabir's seat")).toBeInTheDocument();
-
-    await user.keyboard('{ArrowRight}');
-    const next = faces[faces.indexOf(within(group).getByRole('radio', { name: /Kabir/ })) + 1];
-    expect(next).toHaveAttribute('aria-checked', 'true');
-    expect(next).toHaveFocus();
+    const bar = screen.getByRole('navigation', { name: 'Main' }).parentElement as HTMLElement;
+    const scrollY = (y: number) => {
+      Object.defineProperty(window, 'scrollY', { configurable: true, value: y });
+      fireEvent.scroll(window);
+    };
+    expect(bar.className).not.toMatch(/small|away/);
+    scrollY(900);
+    expect(bar.className).toMatch(/small/);
+    expect(bar.className).toMatch(/away/);
+    scrollY(700);
+    expect(bar.className).not.toMatch(/away/);
+    scrollY(0);
+    expect(bar.className).not.toMatch(/small|away/);
   });
 
-  it('lets go of a dragged note once it is dropped on the board', () => {
+  it('shows what founders hear when they ask around', () => {
     renderLanding();
-    const board = screen.getByRole('group', { name: 'Campus noticeboard' });
-    vi.spyOn(board, 'getBoundingClientRect').mockReturnValue(new DOMRect(400, 0, 600, 400));
-    const card = screen.getByRole('button', { name: /^Pin to the board: Need a designer/ });
-    card.setPointerCapture = () => undefined;
-    const dragged = () => document.querySelector('[data-drag-note]');
-
-    fireEvent.pointerDown(card, { clientX: 50, clientY: 50 });
-    fireEvent.pointerMove(card, { clientX: 600, clientY: 200 });
-    expect(dragged()).toBeInTheDocument();
-    // No click follows: the drop has disabled the card.
-    fireEvent.pointerUp(card, { clientX: 600, clientY: 200 });
-    expect(within(board).getByText(/hostel laundry app/)).toBeInTheDocument();
-    expect(card).toBeDisabled();
-
-    fireEvent.pointerMove(card, { clientX: 60, clientY: 60 });
-    expect(dragged()).not.toBeInTheDocument();
+    const asking = screen.getByRole('region', {
+      name: 'Startups ask everywhere for one good person nearby',
+    });
+    expect(within(asking).getByText(/Startups keep/)).toBeInTheDocument();
+    expect(within(asking).getByText(/person nearby/)).toBeInTheDocument();
+    expect(asking.querySelectorAll('li')).toHaveLength(11);
   });
 
-  it('pins an ask to the board, says who can help, and clears', async () => {
-    const user = userEvent.setup();
-    renderLanding();
-    const board = screen.getByRole('group', { name: 'Campus noticeboard' });
-    const before = within(board).queryAllByText(/hostel laundry app/).length;
+  it('keeps the app picture busy while it is on screen', () => {
+    vi.useFakeTimers();
+    try {
+      renderLanding();
+      const app = screen.getByRole('img', { name: /^An example of the Today page/ });
+      const titles = () => [...app.querySelectorAll('p')].map((p) => p.textContent);
+      const before = titles();
+      expect(before).toHaveLength(3);
+      expect(app).not.toHaveTextContent('Sent');
 
-    await user.click(
-      screen.getByRole('button', {
-        name: 'Pin to the board: Need a designer for a hostel laundry app',
-      }),
-    );
-    expect(within(board).getAllByText(/hostel laundry app/)).toHaveLength(before + 1);
-    expect(
-      screen.getByRole('button', { name: 'Pinned: Need a designer for a hostel laundry app' }),
-    ).toBeDisabled();
-    expect(screen.getByText('Pinned. Meera and Sana can help.')).toBeInTheDocument();
+      // Off screen it rests.
+      act(() => void vi.advanceTimersByTime(6000));
+      expect(titles()).toEqual(before);
 
-    await user.click(screen.getByRole('button', { name: 'Clear the board' }));
-    expect(within(board).queryAllByText(/hostel laundry app/)).toHaveLength(before);
-    expect(
-      screen.getByRole('button', {
-        name: 'Pin to the board: Need a designer for a hostel laundry app',
-      }),
-    ).toBeEnabled();
-    expect(screen.getByText('Pin an ask and see who walks over.')).toBeInTheDocument();
-  });
-
-  it('matches what you can give to asks that need it', async () => {
-    const user = userEvent.setup();
-    renderLanding();
-    expect(screen.getByText('Pick a skill to see who needs it')).toBeInTheDocument();
-
-    const skills = screen.getByRole('radiogroup', { name: 'What I can do' });
-    const hours = screen.getByRole('radiogroup', { name: 'Hours a week' });
-    await user.click(within(skills).getByRole('radio', { name: 'Code' }));
-    await user.click(within(hours).getByRole('radio', { name: '8 hours' }));
-
-    expect(screen.getByText('I can code for 8 hours a week.')).toBeInTheDocument();
-    expect(
-      screen.getByText('Example asks that need code for about 8 hours a week'),
-    ).toBeInTheDocument();
-    const rows = within(
-      screen.getByText(/Example asks that need code/).parentElement as HTMLElement,
-    ).getAllByRole('listitem');
-    expect(rows.length).toBeGreaterThan(0);
-    expect(rows.length).toBeLessThanOrEqual(3);
-    for (const row of rows) {
-      expect(within(row).getByRole('link', { name: 'Say hello' })).toHaveAttribute(
-        'href',
-        '/signup',
-      );
+      // On screen a new post comes in on top, and someone is said hello to.
+      scrollTo('how-it-works');
+      act(() => void vi.advanceTimersByTime(2800));
+      expect(titles()).toEqual([
+        'I redrew a clinic’s booking screen this week.',
+        ...before.slice(0, 2),
+      ]);
+      expect(app).toHaveTextContent('Sent');
+    } finally {
+      vi.useRealTimers();
     }
-    // Your team tag picks up the skill you gave.
-    expect(screen.getByText('You · Code')).toBeInTheDocument();
   });
 
-  it('filters questions by topic and keeps one answer open', async () => {
+  it('lists the six places people ask, then one page that replaces them', () => {
+    renderLanding();
+    const places = screen.getByRole('region', {
+      name: 'Finding one person should not take six places.',
+    });
+    // The cards stay hidden until you scroll to them.
+    expect(within(places).getAllByRole('listitem', { hidden: true })).toHaveLength(6);
+    expect(
+      within(places).getByRole('heading', { level: 3, name: 'Your whole search, in one place.' }),
+    ).toBeInTheDocument();
+    expect(
+      within(places).getByRole('img', { name: /^One page holds the whole search/ }),
+    ).toHaveTextContent('4 hours a week');
+  });
+
+  it('introduces one person after another for the empty place', async () => {
     const user = userEvent.setup();
     renderLanding();
-    const panel = screen.getByRole('tabpanel');
-    expect(within(panel).getAllByRole('button')).toHaveLength(8);
-    const first = within(panel).getByRole('button', {
-      name: 'I have no idea yet. Is this for me?',
-    });
-    expect(first).toHaveAttribute('aria-expanded', 'true');
-
-    const noCode = within(panel).getByRole('button', {
-      name: 'I do not code. Will anyone want me?',
-    });
-    await user.click(noCode);
-    expect(noCode).toHaveAttribute('aria-expanded', 'true');
-    expect(first).toHaveAttribute('aria-expanded', 'false');
-    expect(document.getElementById(noCode.getAttribute('aria-controls') ?? '')).not.toHaveAttribute(
-      'inert',
+    expect(screen.getByText('Who is missing?')).toBeInTheDocument();
+    // Pointing at the place brings someone in; pressing it brings the next person.
+    await user.hover(screen.getByRole('button', { name: 'Meet someone for the empty place' }));
+    expect(screen.queryByText('Who is missing?')).toBeNull();
+    await user.click(
+      screen.getByRole('button', { name: /^Nisha, Marketer\. .* Meet someone else$/ }),
     );
-    expect(document.getElementById(first.getAttribute('aria-controls') ?? '')).toHaveAttribute(
-      'inert',
-    );
-
-    await user.click(screen.getByRole('tab', { name: 'Teams and time' }));
-    expect(screen.getByRole('tab', { name: 'Teams and time' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
-    expect(
-      within(screen.getByRole('tabpanel'))
-        .getAllByRole('button')
-        .map((b) => b.textContent),
-    ).toEqual(['How much time does it take?', 'What happens after someone says hello?']);
-
-    await user.keyboard('{ArrowLeft}');
-    expect(screen.getByRole('tab', { name: 'Ideas and privacy' })).toHaveAttribute(
-      'aria-selected',
-      'true',
-    );
+    expect(screen.getByText('Rewrote a budget app’s first page')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /^Sana, Writer\./ }));
+    await user.click(screen.getByRole('button', { name: /^Ishaan, Planner\./ }));
+    expect(screen.getByRole('button', { name: /^Nisha, Marketer\./ })).toBeInTheDocument();
   });
 
-  it('carries the email to sign-up', async () => {
+  it('opens one panel after another until you pick one', () => {
+    vi.useFakeTimers();
+    try {
+      renderLanding();
+      const row = screen.getByRole('region', { name: 'Everything around the first hello.' });
+      const panels = within(row).getAllByRole('button');
+      const open = () =>
+        panels.filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.textContent);
+      const wait = (ms: number) => {
+        act(() => void vi.advanceTimersByTime(ms));
+      };
+      expect(panels).toHaveLength(6);
+
+      // It waits until the section is on screen.
+      wait(20_000);
+      expect(open()).toEqual(['Say who you need']);
+      scrollTo('highlights');
+      wait(6500);
+      expect(open()).toEqual(['See what they have made']);
+
+      // Once you pick a panel it stays open.
+      fireEvent.click(within(row).getByRole('button', { name: 'Start with a hello' }));
+      expect(open()).toEqual(['Start with a hello']);
+      wait(20_000);
+      expect(open()).toEqual(['Start with a hello']);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('turns one card at a time to show who made the work', async () => {
     const user = userEvent.setup();
-    const router = renderLanding();
-    const join = document.getElementById('join') as HTMLElement;
-    await user.click(within(join).getByRole('radio', { name: 'Founder' }));
-    expect(within(join).getByRole('radio', { name: 'Founder' })).toHaveAttribute(
-      'aria-checked',
-      'true',
+    renderLanding();
+    const people = screen.getByRole('region', { name: 'People you could meet.' });
+    expect(within(people).getAllByRole('button')).toHaveLength(5);
+    const dev = within(people).getByRole('button', {
+      name: /water tank.* Made by Dev, developer, 10 hours a week, about 4 km away\.$/,
+    });
+    const riya = within(people).getByRole('button', { name: /Made by Riya, video maker/ });
+    await user.click(dev);
+    expect(dev).toHaveAttribute('aria-pressed', 'true');
+    await user.click(riya);
+    expect(dev).toHaveAttribute('aria-pressed', 'false');
+    expect(riya).toHaveAttribute('aria-pressed', 'true');
+    await user.click(riya);
+    expect(riya).toHaveAttribute('aria-pressed', 'false');
+  });
+
+  it('keeps one answer open at a time', async () => {
+    const user = userEvent.setup();
+    renderLanding();
+    const questions = screen.getByRole('region', { name: 'Questions people ask first.' });
+    const all = within(questions).getAllByRole('button');
+    expect(all).toHaveLength(8);
+    const open = () =>
+      all.filter((b) => b.getAttribute('aria-expanded') === 'true').map((b) => b.textContent);
+    expect(open()).toEqual(['I run a startup. What do I get?']);
+
+    const cost = within(questions).getByRole('button', { name: 'What does it cost?' });
+    await user.click(cost);
+    expect(open()).toEqual(['What does it cost?']);
+    expect(document.getElementById(cost.getAttribute('aria-controls') ?? '')).toHaveTextContent(
+      /^Begin is free while we are starting out/,
     );
-    await user.type(within(join).getByRole('textbox', { name: 'Your email address' }), 'a@b.edu');
-    await user.click(within(join).getByRole('button', { name: 'Join begin' }));
-    expect(await screen.findByText('Sign-up page ?email=a%40b.edu')).toBeInTheDocument();
-    expect(router.state.location.pathname).toBe('/signup');
+    await user.click(cost);
+    expect(open()).toEqual([]);
+  });
+
+  it('ends with the closing line, the begin letters and the last links', () => {
+    renderLanding();
+    const end = screen.getByRole('contentinfo');
+    expect(
+      within(end).getByRole('heading', { name: 'Find your people. Build your thing.' }),
+    ).toBeInTheDocument();
+    const letters = [...end.querySelectorAll('[data-letter]')].map((el) => el.textContent);
+    expect(letters.join('')).toBe('begin');
+    expect(within(end).queryByText('Start with one person.')).toBeNull();
+    const links = within(screen.getByRole('navigation', { name: 'Footer' })).getAllByRole('link');
+    expect(links.map((a) => [a.textContent, a.getAttribute('href')])).toEqual([
+      ['How it works', '#steps'],
+      ['Show your work', '/signup'],
+      ['Questions', '#questions'],
+      ['Log in', '/login'],
+    ]);
+    expect(
+      within(end).getByText('The people, startups and work on this page are examples.'),
+    ).toBeInTheDocument();
   });
 });

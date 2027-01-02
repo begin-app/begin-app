@@ -1,0 +1,122 @@
+/* The landing page's top bar. */
+
+.wrap {
+  position: fixed;
+  top: 16px;
+  right: var(--side);
+  left: var(--side);
+  z-index: 60;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  transition: transform 0.6s var(--ease-out);
+}
+
+.away:not(:focus-within) {
+  transform: translateY(-120px);
+}
+
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 2000px;
+  height: 62px;
+  padding: 0 9px 0 20px;
+  border: 1px solid var(--rule);
+  border-radius: 99px;
+  background: #fff;
+  pointer-events: auto;
+  transition: max-width 0.9s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+.small .bar {
+  max-width: 860px;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+}
+
+.links {
+  position: absolute;
+  left: 50%;
+  display: flex;
+  gap: clamp(18px, 2.6vw, 48px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  translate: -50%;
+}
+
+.small .links {
+  gap: 20px;
+}
+
+.links a,
+.login {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.links a {
+  background: linear-gradient(currentColor, currentColor) 0 72% / 0 1.5px no-repeat;
+  transition: background-size 0.3s var(--ease-out);
+}
+
+.links a:hover {
+  background-size: 100% 1.5px;
+}
+
+.side {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.login {
+  padding: 0 6px;
+}
+
+.side .join {
+  --h: 44px;
+  font-size: 15px;
+}
+
+@media (max-width: 900px) {
+  .links {
+    display: none;
+  }
+
+  .small .bar {
+    max-width: 2000px;
+  }
+}
+
+@media (max-width: 460px) {
+  .wrap {
+    top: 12px;
+  }
+
+  .bar {
+    padding-left: 14px;
+  }
+
+  .side {
+    gap: 6px;
+  }
+}

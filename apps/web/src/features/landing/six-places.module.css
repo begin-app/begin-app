@@ -1,0 +1,79 @@
+/* The fourth section: six places to ask, one page instead, and a way in (SixPlaces.tsx). */
+
+.places {
+  overflow: clip;
+}
+
+.top {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.grid {
+  display: grid;
+  grid-template-rows: repeat(4, 1fr);
+  grid-template-columns: repeat(8, 1fr);
+  height: 50vw;
+  max-height: 980px;
+  margin: clamp(36px, 4vw, 72px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  grid-row: var(--row) / span 2;
+  grid-column: var(--column) / span 2;
+  justify-content: space-between;
+  margin: 6px;
+  padding: clamp(14px, 1.7vw, 30px);
+  border-radius: var(--round);
+  background: var(--c4);
+}
+
+.card:nth-child(3n + 2) {
+  background: var(--c3);
+}
+
+.card:nth-child(3n) {
+  background: var(--grey);
+}
+
+.card b {
+  font-family: var(--font-display);
+  font-size: clamp(19px, 1.9vw, 34px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.015em;
+}
+
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-top: clamp(72px, 6.9vw, 132px);
+  padding: clamp(28px, 3.4vw, 60px);
+  border-radius: var(--round);
+  background: var(--c3);
+}
+
+@media (max-width: 767px) {
+  .grid {
+    grid-template-rows: none;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    height: auto;
+    max-height: none;
+  }
+
+  .card {
+    grid-area: auto;
+    min-height: 150px;
+    margin: 0;
+  }
+}

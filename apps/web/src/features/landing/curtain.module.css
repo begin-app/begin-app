@@ -1,0 +1,162 @@
+/* The opening curtain (Curtain.tsx). */
+
+.curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--c1);
+  clip-path: inset(0% 0% 0% 0% round 0px);
+  /* If the page's code never starts, the curtain still goes away. */
+  animation: give-up 0.01s 8s forwards;
+}
+
+.curtain[hidden] {
+  display: none;
+}
+
+/* Plain colour until the animation is ready, so its end is never seen first. */
+.curtain:not([data-play]) > * {
+  visibility: hidden;
+}
+
+.curtain[data-play] {
+  animation: none;
+}
+
+@keyframes give-up {
+  to {
+    visibility: hidden;
+  }
+}
+
+/* Crossing lines with a dot on each corner. */
+.frame {
+  position: absolute;
+  inset: 16% 2.1%;
+}
+
+.frame i {
+  position: absolute;
+  background: currentColor;
+  opacity: 0.18;
+}
+
+.top,
+.bottom {
+  right: -3vw;
+  left: -3vw;
+  height: 1px;
+}
+
+.start,
+.end {
+  top: -30vh;
+  bottom: -30vh;
+  width: 1px;
+}
+
+.top {
+  top: 0;
+}
+
+.bottom {
+  bottom: 0;
+}
+
+.start {
+  left: 0;
+}
+
+.end {
+  right: 0;
+}
+
+.frame b {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  background: currentColor;
+}
+
+.frame b:nth-of-type(1) {
+  top: 0;
+  left: 0;
+}
+
+.frame b:nth-of-type(2) {
+  top: 0;
+  left: 100%;
+}
+
+.frame b:nth-of-type(3) {
+  top: 100%;
+  left: 0;
+}
+
+.frame b:nth-of-type(4) {
+  top: 100%;
+  left: 100%;
+}
+
+.say {
+  position: absolute;
+  font-family: var(--font-display);
+  font-size: clamp(24px, min(3.6vw, 6svh), 60px);
+  font-weight: 600;
+  line-height: 1.02;
+  letter-spacing: -0.025em;
+}
+
+.first {
+  top: 28px;
+  left: 4%;
+}
+
+.last {
+  right: 4%;
+  bottom: 28px;
+}
+
+.middle {
+  --tall: min(34svh, 52vw, 340px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bracket {
+  font-family: var(--font-display);
+  font-size: var(--tall);
+  font-weight: 400;
+  line-height: 1;
+  translate: 0 -0.04em;
+}
+
+.gap {
+  display: flex;
+  justify-content: center;
+  width: calc(var(--tall) * 0.95);
+  height: calc(var(--tall) * 0.82);
+}
+
+.who {
+  display: block;
+  height: 100%;
+}
+
+.who svg {
+  width: auto;
+  max-width: none;
+  height: 100%;
+}
+
+.count {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  translate: -50%;
+}

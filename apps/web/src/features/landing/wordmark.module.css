@@ -1,0 +1,67 @@
+.wordmark {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding-top: 0.26em; /* headroom for peeking over the i and sitting on the n */
+  overflow: hidden;
+  font-family: var(--font-display);
+  font-size: clamp(120px, 26vw, 400px);
+  font-weight: 700;
+  line-height: 0.78;
+  letter-spacing: -0.05em;
+  user-select: none;
+}
+
+.letter {
+  position: relative;
+  z-index: 1;
+  color: #ecebe7;
+  transition:
+    color 0.25s var(--ease-out),
+    transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.letter:hover {
+  color: var(--ink);
+  transform: translateY(-4px);
+}
+
+/* The character, twice: behind the letters, and in front for leaning out of b, e and g. The script
+   moves both and clips each to its side of the window. */
+.behind,
+.inFront {
+  position: absolute;
+  inset: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.behind {
+  z-index: 0;
+}
+
+.inFront {
+  z-index: 2;
+}
+
+/* A white edge, so black legs still show over a black letter. */
+.inFront [data-part^='leg'] {
+  filter: drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff);
+}
+
+.wordmark[data-ready] .behind {
+  visibility: visible;
+}
+
+.peek {
+  position: absolute;
+  top: 0;
+  left: 0;
+}
+
+.climber {
+  display: block;
+  width: auto;
+  max-width: none;
+  height: 0.56em;
+}

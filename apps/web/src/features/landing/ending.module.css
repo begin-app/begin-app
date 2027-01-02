@@ -1,0 +1,71 @@
+/* The end of the page: the closing line, the last links, and the big "begin" on the bottom edge. */
+
+.ending {
+  padding-top: clamp(72px, 6.9vw, 132px);
+}
+
+.motto {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 1vw;
+  padding: 0 var(--side);
+  font-family: var(--font-display);
+  font-size: clamp(38px, 5.7vw, 124px);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.035em;
+}
+
+.ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px 40px;
+  margin-top: clamp(40px, 4vw, 80px);
+  padding: 0 var(--side);
+}
+
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px clamp(20px, 2.4vw, 44px);
+}
+
+.links a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.small {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 24px;
+  margin: clamp(28px, 2.6vw, 48px) var(--side) 0;
+  padding: 18px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .motto {
+    justify-content: flex-start;
+    gap: 0 0.25em;
+    font-size: 15.5vw;
+  }
+
+  .links {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+}
